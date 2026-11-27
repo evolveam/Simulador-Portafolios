@@ -11,14 +11,18 @@ Página estática (GitHub Pages) para comparar hasta tres portafolios:
 ## Datos
 
 - `data/prices.json`: lo actualiza `scripts/update_data.py` (Yahoo Finance, cierre ajustado) dos veces por día hábil con GitHub Actions (`.github/workflows/update-data.yml`).
-- **CAPVX:** serie empalmada del repo Core-Custom-Portfolios (`data/seed_core_custom.json`; proxy PSP antes del 20-sep-2024). Los NAV nuevos se capturan a mano en `data/capvx_nav_manual.json` con el formato `{"AAAA-MM-DD": nav}`, porque el sitio oficial no admite descargas automatizadas.
+- **CAPVX** (el sitio oficial no admite descargas automatizadas):
+  - Hasta dic-2025: NAV diario del repo Core-Custom-Portfolios (`data/seed_core_custom.json`; proxy PSP antes del 20-sep-2024).
+  - 2026 en adelante: rendimientos mensuales oficiales del factsheet en `data/capvx_monthly_official.json` (agregar cada mes).
+  - Después del último mes oficial: NAV diarios a mano en `data/capvx_nav_manual.json` (`{"AAAA-MM-DD": nav}`).
+- **INFR → IGF:** Yahoo ya no publica INFR; se usa IGF (iShares Global Infrastructure) como proxy.
+- La corrida falla (y no publica) si falta un ticker crítico; la página avisa si una serie lleva más de una semana sin precio.
 
 ## Correr localmente
 
 ```
-python scripts/update_data.py          # incremental
-python scripts/update_data.py --full   # reconstruye desde 2021
-python -m http.server 8766             # abrir http://localhost:8766
+python scripts/update_data.py      # descarga la historia completa (Yahoo reescala el adjclose con cada dividendo)
+python -m http.server 8766         # abrir http://localhost:8766 (con doble clic en index.html no carga los datos)
 ```
 
 Uso interno. Las simulaciones no son rendimientos oficiales de los fondos ni una garantía de resultados.

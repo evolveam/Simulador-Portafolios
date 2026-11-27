@@ -2,16 +2,21 @@ name: Actualizar datos del simulador
 
 on:
   schedule:
-    - cron: '30 14 * * 1-5'   # 08:30 CDMX (14:30 UTC), días hábiles
+    - cron: '0 13 * * 1-5'    # 07:00 CDMX, antes de la apertura de EUA (toma el cierre del día anterior)
     - cron: '30 22 * * 1-5'   # 16:30 CDMX, después del cierre de EUA
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,5 +33,6 @@ jobs:
             git config user.email "41898733+github-actions[bot]@users.noreply.github.com"
             git add data/prices.json
             git commit -m "Actualización automática de precios"
+            git pull --rebase origin main
             git push
           fi

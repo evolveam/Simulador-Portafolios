@@ -1,116 +1,162 @@
 """Actualiza data/prices.json para el Simulador de Portafolios Evolve.
 
-- Precios de cierre ajustados (Yahoo Finance chart API) de los ETFs del universo y USD/MXN.
-- CAPVX: serie empalmada del repo Core-Custom-Portfolios (data/seed_core_custom.json; proxy PSP antes
-  del 20-sep-2024) + NAV capturados a mano en data/capvx_nav_manual.json. No se descarga del sitio
-  oficial porque no admite acceso automatizado.
-- Sin dependencias externas (solo librería estándar) para correr en GitHub Actions.
+- Precios de cierre ajustados por dividendos y splits (Yahoo Finance chart API) de los ETFs del universo y
+  USD/MXN. Se descarga SIEMPRE la historia completa: Yahoo reescala todo el adjclose en cada ex-dividend o
+  split, así que mezclar historia vieja con días nuevos rompería el total return.
+- CAPVX: el sitio oficial no admite descargas automatizadas. Se reconstruye en cada corrida con:
+    * data/seed_core_custom.json (repo Core-Custom-Portfolios): NAV diario hasta dic-2025; proxy PSP antes del
+      20-sep-2024;
+    * data/capvx_monthly_official.json: rendimientos mensuales oficiales del factsheet (2026 en adelante);
+    * data/capvx_nav_manual.json: NAV diarios capturados a mano después del último mes oficial.
+- Solo librería estándar (corre en GitHub Actions sin instalar nada).
 
-Uso:  python scripts/update_data.py            (incremental, últimos 30 días)
-      python scripts/update_data.py --full     (reconstruye desde 2021-08-30)
+Uso:  python scripts/update_data.py
 """
 import json
-import re
 import sys
 import time
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PRICES = ROOT / "data" / "prices.json"
 SEED = ROOT / "data" / "seed_core_custom.json"
+CAPVX_MANUAL = ROOT / "data" / "capvx_nav_manual.json"
+CAPVX_MONTHLY = ROOT / "data" / "capvx_monthly_official.json"
+CAPVX_CUT = "2025-12-31"  # hasta aquí el seed trae NAV diarios reales; después interpolaba entre puntos sueltos
 START = "2021-08-30"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
 
 # Universo: productos Evolve + bloques de construcción + benchmarks. "MXN=X" = USD/MXN.
 TICKERS = [
-    "SPY", "ACWI", "VGT", "XLK", "XLV", "EWJ", "CNYA", "INFR", "MRVL", "CLS",   # Core/Custom
+    "SPY", "ACWI", "VGT", "XLK", "XLV", "EWJ", "CNYA", "IGF", "MRVL", "CLS",    # Core/Custom (IGF = proxy de INFR)
     "FJP", "GRID", "FTXL", "CIBR", "TDIV", "SDVY", "AIRR", "FCG", "FEP", "FDD",  # First Trust
     "EWW", "EFA", "EEM",                                                          # regiones
     "AGG", "IEF", "TLT", "LQD", "HYG", "BKLN", "BIL",                             # renta fija / crédito
     "GLD", "PSP",                                                                 # oro / private equity listado
     "MXN=X",
 ]
+# Si alguno de estos falla, la corrida termina con error (no se publica un archivo incompleto).
+CRITICAL = {"SPY", "AGG", "IEF", "ACWI", "MXN=X", "VGT", "XLV", "XLK", "EWJ", "CNYA", "IGF"}
 
 
-def yahoo(ticker: str, period1: int) -> dict:
+def bar_date(t: int) -> str:
+    """Fecha de la barra. Yahoo marca las barras diarias en la apertura local: ETFs de EUA ~13:30-14:30 UTC;
+    MXN=X a medianoche de Londres (23:00 UTC del día previo en horario de verano). +6 h deja ambos en su día."""
+    return (datetime.fromtimestamp(t, tz=timezone.utc) + timedelta(hours=6)).strftime("%Y-%m-%d")
+
+
+def yahoo(ticker: str) -> dict:
+    p1 = int(datetime.strptime(START, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp())
     now = int(time.time())
     url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.request.quote(ticker)}"
-           f"?period1={period1}&period2={now}&interval=1d&events=div%2Csplit")
+           f"?period1={p1}&period2={now}&interval=1d&events=div%2Csplit")
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=30) as r:
         js = json.load(r)
     res = js["chart"]["result"][0]
     ts = res.get("timestamp") or []
-    close = res["indicators"]["quote"][0]["close"]
-    adj = res["indicators"].get("adjclose", [{}])[0].get("adjclose")
+    quote = res["indicators"]["quote"][0]
+    if not ts or "close" not in quote:
+        raise ValueError("sin precios")
+    close = quote["close"]
+    adj = (res["indicators"].get("adjclose") or [{}])[0].get("adjclose")
+    # Barra de hoy con la sesión abierta: es un precio en vivo, no un cierre. Se descarta.
+    reg = (res["meta"].get("currentTradingPeriod") or {}).get("regular") or {}
+    open_bar_date = bar_date(reg["start"]) if reg.get("end") and now < reg["end"] + 15 * 60 else None
     out = {}
     for i, t in enumerate(ts):
         v = adj[i] if adj and adj[i] is not None else close[i]
-        if v is None:
+        d = bar_date(t)
+        if v is None or d == open_bar_date:
             continue
-        out[datetime.fromtimestamp(t, tz=timezone.utc).strftime("%Y-%m-%d")] = round(v, 4)
+        out[d] = round(v, 4)
     return out
 
 
-CAPVX_MANUAL = ROOT / "data" / "capvx_nav_manual.json"  # {"AAAA-MM-DD": nav} capturado a mano del sitio oficial
+def build_capvx(seed_capvx: dict, dates: list) -> dict:
+    """NAV reales del seed hasta CAPVX_CUT; después, rendimientos mensuales oficiales (interpolación geométrica
+    dentro de cada mes) y, al final, los NAV diarios capturados a mano.
+    Nota: el encadenado de rendimiento total coincide con el NAV publicado mientras no haya distribuciones
+    (verificado: 11.04 × (1 + 8.33% YTD al 25-nov-2026) = 11.96 = NAV del 25-nov). Si el fondo distribuye,
+    ajustar los NAV manuales posteriores por la distribución."""
+    s = {d: v for d, v in seed_capvx.items() if d <= CAPVX_CUT}
+    base_d = max(s)
+    level = s[base_d]
+    monthly = {k: v for k, v in json.loads(CAPVX_MONTHLY.read_text(encoding="utf-8")).items() if not k.startswith("_")} \
+        if CAPVX_MONTHLY.exists() else {}
+    months = sorted(monthly)
+    expect = base_d[:7]
+    for ym in months:  # validar meses consecutivos: un mes faltante se perdería en silencio
+        y, m = map(int, expect.split("-"))
+        expect = f"{y + (m == 12)}-{1 if m == 12 else m + 1:02d}"
+        if ym != expect:
+            raise ValueError(f"capvx_monthly_official.json: falta {expect} (siguiente encontrado: {ym})")
+    manual = json.loads(CAPVX_MANUAL.read_text(encoding="utf-8")) if CAPVX_MANUAL.exists() else {}
+    anchors = [(base_d, level)]
+    for ym in months:
+        month_days = [d for d in dates if d[:7] == ym]
+        if not month_days:
+            continue
+        level *= 1 + monthly[ym] / 100
+        anchors.append((month_days[-1], level))
+    last_official = anchors[-1][0]
+    for d in sorted(manual):
+        if d > last_official:
+            anchors.append((d, float(manual[d])))
+    for (d0, v0), (d1, v1) in zip(anchors, anchors[1:]):
+        seg = [d for d in dates if d0 < d <= d1]
+        for k, d in enumerate(seg, 1):
+            s[d] = round(v0 * (v1 / v0) ** (k / len(seg)), 4)
+    return s
 
 
-def main(full: bool):
-    data = {"dates": [], "prices": {}, "capvx": {}, "updated": None, "notes": {}}
-    if PRICES.exists() and not full:
-        data = json.loads(PRICES.read_text(encoding="utf-8"))
-    p1 = int(datetime.strptime(START, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp()) if full or not data["prices"] \
-        else int(time.time()) - 30 * 86400
-    errors = []
+def main():
+    prices, errors, last_real = {}, [], {}
     for tk in TICKERS:
         try:
-            s = yahoo(tk, p1)
-            data["prices"].setdefault(tk, {}).update(s)
-        except Exception as e:  # fuente caída / ticker sin datos: seguir con los demás
+            prices[tk] = yahoo(tk)
+        except Exception as e:  # fuente caída / ticker sin datos: seguir con los demás y decidir al final
             errors.append(f"{tk}: {e}")
         time.sleep(0.4)
-    # CAPVX: serie empalmada del repo Core-Custom (incluye proxy PSP antes del 20-sep-2024) + NAV oficial.
-    if SEED.exists():
-        seed = json.loads(SEED.read_text(encoding="utf-8"))
-        if full or not data.get("capvx"):
-            data["capvx"] = dict(seed["prices"]["CAPVX"])
-        # Respaldo: si Yahoo falla para un ticker que está en el seed (p.ej. INFR), completar con el seed.
-        for tk, s in seed["prices"].items():
-            if tk != "CAPVX":
-                cur = data["prices"].setdefault(tk, {})
-                for d, v in s.items():
-                    cur.setdefault(d, v)
-    if len(errors) > len(TICKERS) // 2:  # red caída: no sobrescribir el archivo bueno
-        print(f"ABORTADO: {len(errors)} de {len(TICKERS)} tickers fallaron; no se modificó {PRICES.name}. Primer error: {errors[0]}")
+    failed = {e.split(":")[0] for e in errors}
+    if failed & CRITICAL or len(failed) > 5:
+        print(f"ABORTADO: fallaron {sorted(failed)}; no se modificó {PRICES.name}.")
         sys.exit(1)
-    # El sitio de CAPVX no admite descargas automatizadas: los NAV nuevos se capturan a mano en
-    # data/capvx_nav_manual.json (o se toman del seed del repo Core-Custom-Portfolios).
-    if CAPVX_MANUAL.exists():
-        data["capvx"].update(json.loads(CAPVX_MANUAL.read_text(encoding="utf-8")))
-    data["prices"]["CAPVX"] = data["capvx"]
 
-    # Fechas = días con precio de SPY (calendario de EUA). Rellenar hacia adelante los huecos de cada serie.
-    dates = sorted(d for d in data["prices"]["SPY"] if d >= START)
-    for tk, s in data["prices"].items():
+    dates = sorted(d for d in prices["SPY"] if d >= START)  # calendario de EUA
+    seed = json.loads(SEED.read_text(encoding="utf-8"))
+    prices["CAPVX"] = build_capvx(seed["prices"]["CAPVX"], dates)
+    dset = set(dates)
+    for tk, s in prices.items():
+        real = [d for d in s if d in dset]
+        last_real[tk] = max(real) if real else None
         last, filled = None, {}
-        for d in sorted(set(s) | set(dates)):
+        for d in sorted(dset | set(s)):  # forward-fill sobre el calendario de EUA
             if d in s:
                 last = s[d]
-            if d in dates and last is not None:
+            if d in dset and last is not None:
                 filled[d] = last
-        data["prices"][tk] = filled
-    data["dates"] = dates
-    data["updated"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    data["notes"] = {
-        "fuente": "Yahoo Finance (cierre ajustado por dividendos, no oficial); CAPVX: NAV oficial capturado a mano",
-        "capvx_proxy": "Antes del 20-sep-2024 CAPVX usa la serie empalmada con PSP (proxy) del repo Core-Custom-Portfolios",
+        prices[tk] = filled
+
+    new = {"dates": dates, "prices": prices}
+    if PRICES.exists():
+        old = json.loads(PRICES.read_text(encoding="utf-8"))
+        if old.get("dates") == dates and old.get("prices") == prices:
+            print("Sin cambios: no hay sesión nueva disponible.")
+            return
+    new["updated"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    new["last_real"] = last_real
+    new["notes"] = {
+        "fuente": "Yahoo Finance (cierre ajustado por dividendos y splits, no oficial)",
+        "capvx": "Hasta 2025: NAV diario (proxy PSP antes del 20-sep-2024). 2026: rendimientos mensuales oficiales "
+                 "del factsheet interpolados dentro del mes, y NAV diarios capturados a mano después del último mes oficial",
         "errores_ultima_corrida": errors,
     }
-    PRICES.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+    PRICES.write_text(json.dumps(new, separators=(",", ":")), encoding="utf-8")
     print(f"OK {len(dates)} fechas, {dates[0]} a {dates[-1]}; errores: {errors or 'ninguno'}")
 
 
 if __name__ == "__main__":
-    main("--full" in sys.argv)
+    main()
