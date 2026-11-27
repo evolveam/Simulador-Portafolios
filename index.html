@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de Portafolios Evolve</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F7FAFC; --card:#FFFFFF; --ink:#1C4D6D; --ink-muted:#747474; --accent:#156082; --accent-ink:#1C4D6D;
+  --grid-line:#D8E5EC; --gain:#0F7A6C; --loss:#C0392B; --corr-pos:#156082; --corr-neg:#C0392B; --corr-mid:#EDF2F5;
+  --s1:#156082; --s2:#E07B39; --s3:#0F7A6C; --s4:#8E8E8E; --band:rgba(21,96,130,.12); --band2:rgba(21,96,130,.24);
+  --shadow:0 1px 3px rgba(16,40,60,.08);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E2230; --card:#13293A; --ink:#EDF2F5; --ink-muted:#7E93A0; --accent:#4FA8CB; --accent-ink:#7CC3DE;
+  --grid-line:#274456; --gain:#3FCB9E; --loss:#E8776A; --corr-pos:#4FA8CB; --corr-neg:#E8776A; --corr-mid:#1C3B4C;
+  --s1:#4FA8CB; --s2:#F0A06A; --s3:#3FCB9E; --s4:#9AA8B2; --band:rgba(79,168,203,.15); --band2:rgba(79,168,203,.30);
+  --shadow:none; }}
+:root[data-theme="dark"]{
+  --bg:#0E2230; --card:#13293A; --ink:#EDF2F5; --ink-muted:#7E93A0; --accent:#4FA8CB; --accent-ink:#7CC3DE;
+  --grid-line:#274456; --gain:#3FCB9E; --loss:#E8776A; --corr-pos:#4FA8CB; --corr-neg:#E8776A; --corr-mid:#1C3B4C;
+  --s1:#4FA8CB; --s2:#F0A06A; --s3:#3FCB9E; --s4:#9AA8B2; --band:rgba(79,168,203,.15); --band2:rgba(79,168,203,.30); --shadow:none;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.45}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+h1{font-family:"Poppins","Public Sans",sans-serif;font-size:26px;margin:0 0 4px}
+h2{font-family:"Poppins","Public Sans",sans-serif;font-size:18px;margin:0 0 10px}
+h3{font-size:14px;margin:12px 0 6px}
+.muted{color:var(--ink-muted)} .mono{font-family:"IBM Plex Mono",monospace}
+.card{background:var(--card);border:1px solid var(--grid-line);border-radius:10px;padding:16px;margin:14px 0;box-shadow:var(--shadow)}
+.banner{border-left:4px solid var(--accent);padding:8px 12px;background:var(--card);border-radius:6px;font-size:13px}
+.controls{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.ctl label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-muted);margin-bottom:3px}
+.seg{display:inline-flex;border:1px solid var(--grid-line);border-radius:7px;overflow:hidden}
+.seg button{background:transparent;border:0;color:var(--ink);padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff}
+select,input[type=number]{background:var(--card);color:var(--ink);border:1px solid var(--grid-line);border-radius:6px;padding:5px 7px;font:inherit;font-size:13px}
+input[type=number]{width:84px}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:900px){.slots{grid-template-columns:1fr}}
+.slot{border:1px solid var(--grid-line);border-radius:8px;padding:10px;border-top:4px solid var(--c)}
+.slot .head{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.slot .head b{font-size:15px}
+.wt{width:100%;border-collapse:collapse;font-size:12.5px}
+.wt td{padding:2px 3px;border-bottom:1px solid var(--grid-line)}
+.wt input{width:64px;padding:3px 5px}
+.wt .x{cursor:pointer;color:var(--ink-muted);border:0;background:none;font-size:14px}
+.sum{font-size:12px;margin-top:4px}
+.sum.bad{color:var(--loss);font-weight:600}
+table.m{width:100%;border-collapse:collapse;font-size:13px}
+table.m th,table.m td{padding:5px 8px;border-bottom:1px solid var(--grid-line);text-align:right;white-space:nowrap}
+table.m th:first-child,table.m td:first-child{text-align:left}
+table.m th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-muted);font-weight:600}
+.pos{color:var(--gain)} .neg{color:var(--loss)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--grid-line);border-radius:6px;padding:6px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.12);display:none;white-space:nowrap;z-index:5}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;margin:4px 0}
+.legend i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.note{font-size:12px;color:var(--ink-muted)}
+.scroll{overflow-x:auto}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+nav.toc a{font-size:12.5px;color:var(--accent);text-decoration:none;border:1px solid var(--grid-line);border-radius:14px;padding:3px 10px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{border:1px solid var(--grid-line);border-radius:8px;padding:10px}
+.kpi .v{font-family:"IBM Plex Mono",monospace;font-size:20px;font-weight:500}
+.kpi .l{font-size:11px;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.03em}
+.themebtn{float:right}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <button class="btn ghost themebtn" id="themeBtn" title="Cambiar tema">◐</button>
+  <h1>Simulador de Portafolios Evolve</h1>
+  <div class="muted">Backtest, riesgo, escenarios de estrés y Monte Carlo · <span id="lastData">cargando datos…</span></div>
+  <nav class="toc">
+    <a href="#s-build">1 · Portafolios</a><a href="#s-bt">2 · Backtest</a><a href="#s-risk">3 · Riesgo</a>
+    <a href="#s-stress">4 · Estrés</a><a href="#s-mc">5 · Monte Carlo</a><a href="#s-meth">Metodología</a>
+  </nav>
+  <div class="banner" style="margin-top:12px"><b>Uso interno.</b> Simulaciones con precios históricos y supuestos; no son rendimientos oficiales de los fondos ni una garantía de resultados futuros. Los portafolios “ilustrativos” no son recomendaciones.</div>
+
+  <!-- 1. Constructor -->
+  <section class="card" id="s-build">
+    <h2>1 · Portafolios a comparar</h2>
+    <div class="note" style="margin-bottom:10px">Elige un modelo base en cada columna y ajusta pesos libremente. Los pesos se aplican al inicio del periodo y en cada rebalanceo.</div>
+    <div class="slots" id="slots"></div>
+  </section>
+
+  <!-- Controles globales -->
+  <section class="card">
+    <div class="controls">
+      <div class="ctl"><label>Periodo</label><div class="seg" id="segPeriod"></div></div>
+      <div class="ctl"><label>Moneda</label><div class="seg" id="segCcy"></div></div>
+      <div class="ctl"><label>Rebalanceo</label><div class="seg" id="segReb"></div></div>
+      <div class="ctl"><label>Tasa libre de riesgo (% anual)</label><input type="number" id="rf" step="0.25"></div>
+    </div>
+    <div class="note" id="periodNote" style="margin-top:8px"></div>
+  </section>
+
+  <!-- 2. Backtest -->
+  <section class="card" id="s-bt">
+    <h2>2 · Backtest histórico</h2>
+    <div class="legend" id="lgBt"></div>
+    <div class="chart" id="chCum"></div>
+    <h3>Caída desde el máximo (drawdown)</h3>
+    <div class="chart" id="chDd"></div>
+    <h3>Métricas del periodo</h3>
+    <div class="scroll"><table class="m" id="tbMetrics"></table></div>
+    <div class="note" style="margin-top:6px">CAGR = rendimiento anualizado · Vol = desviación estándar anualizada de rendimientos diarios · Sharpe = (CAGR − tasa libre de riesgo) / Vol · Sortino usa solo volatilidad a la baja · VaR/CVaR 95% diarios históricos · Beta contra SPY en la misma moneda.</div>
+  </section>
+
+  <!-- 3. Riesgo -->
+  <section class="card" id="s-risk">
+    <h2>3 · De dónde viene el riesgo</h2>
+    <div class="controls" style="margin-bottom:8px"><div class="ctl"><label>Portafolio</label><select id="riskSlot"></select></div></div>
+    <div class="grid2">
+      <div><h3>Peso vs. contribución al riesgo</h3><div class="chart" id="chRc"></div>
+        <div class="note">Contribución al riesgo = w<sub>i</sub>·(Σw)<sub>i</sub>/σ²<sub>p</sub>. Un activo puede pesar 10% y aportar 25% del riesgo.</div></div>
+      <div><h3>Correlaciones (rendimientos diarios del periodo)</h3><div class="chart" id="chCorr"></div></div>
+    </div>
+    <h3>Composición por bloque</h3>
+    <div class="chart" id="chComp"></div>
+  </section>
+
+  <!-- 4. Estrés -->
+  <section class="card" id="s-stress">
+    <h2>4 · Escenarios de estrés</h2>
+    <h3>Episodios históricos (pico a valle del S&amp;P 500 dentro de cada ventana)</h3>
+    <div class="scroll"><table class="m" id="tbStress"></table></div>
+    <h3 style="margin-top:16px">Choque hipotético (aproximación lineal por factores)</h3>
+    <div class="controls">
+      <div class="ctl"><label>Acciones EUA (S&amp;P 500, %)</label><input type="number" id="shEq" value="-20" step="1"></div>
+      <div class="ctl"><label>Tasas EUA 7-10a (pb)</label><input type="number" id="shRt" value="100" step="25"></div>
+      <div class="ctl"><label>USD/MXN (%)</label><input type="number" id="shFx" value="10" step="1"></div>
+    </div>
+    <div class="scroll" style="margin-top:8px"><table class="m" id="tbShock"></table></div>
+    <div class="note">Cada activo se modela como β<sub>acciones</sub>·choque S&amp;P + β<sub>tasas</sub>·(rendimiento de IEF ante el choque de tasas, duration ≈ 7.3), con betas de regresión diaria desde 2021 en USD. El choque cambiario solo afecta la vista en MXN. No captura no linealidades ni cambios de correlación en crisis.</div>
+  </section>
+
+  <!-- 5. Monte Carlo -->
+  <section class="card" id="s-mc">
+    <h2>5 · Monte Carlo: ¿qué podría pasar?</h2>
+    <div class="controls">
+      <div class="ctl"><label>Portafolio</label><select id="mcSlot"></select></div>
+      <div class="ctl"><label>Método</label><select id="mcMethod"><option value="boot">Bootstrap histórico (bloques de 3 meses)</option><option value="param">Paramétrico (normal)</option></select></div>
+      <div class="ctl"><label>Horizonte (años)</label><input type="number" id="mcYears" value="10" min="1" max="30"></div>
+      <div class="ctl"><label>Monto inicial</label><input type="number" id="mcInit" value="1000000" step="100000" style="width:110px"></div>
+      <div class="ctl"><label>Aportación mensual (− = retiro)</label><input type="number" id="mcFlow" value="0" step="5000" style="width:100px"></div>
+      <div class="ctl"><label>Meta al final</label><input type="number" id="mcGoal" value="2000000" step="100000" style="width:110px"></div>
+    </div>
+    <div class="controls" id="paramBox" style="margin-top:8px;display:none">
+      <div class="ctl"><label>Rendimiento esperado (% anual)</label><input type="number" id="mcMu" step="0.25"></div>
+      <div class="ctl"><label>Volatilidad (% anual)</label><input type="number" id="mcSig" step="0.25"></div>
+      <div class="note" style="align-self:center">Por omisión, los del portafolio en toda la muestra desde 2021. Puedes poner supuestos de mercado de largo plazo (p. ej. los LTCMA de un banco).</div>
+    </div>
+    <div style="margin-top:10px"><button class="btn" id="mcRun">Simular 5,000 trayectorias</button></div>
+    <div class="kpis" style="margin-top:12px" id="mcKpis"></div>
+    <div class="chart" id="chMc" style="margin-top:10px"></div>
+    <div class="legend"><span><i style="background:var(--band);height:10px"></i>percentil 5–95</span><span><i style="background:var(--band2);height:10px"></i>percentil 25–75</span><span><i style="background:var(--s1)"></i>mediana</span><span><i style="background:var(--s2)"></i>meta</span><span><i style="background:var(--s4)"></i>capital aportado</span></div>
+    <div class="scroll"><table class="m" id="tbMc" style="margin-top:8px"></table></div>
+    <div class="note" id="mcNote"></div>
+  </section>
+
+  <!-- Metodología -->
+  <section class="card" id="s-meth">
+    <h2>Metodología y fuentes</h2>
+    <ul class="note" style="padding-left:18px">
+      <li><b>Precios:</b> cierre ajustado por dividendos de Yahoo Finance (no oficial), días hábiles de EUA desde el 30-ago-2021. Los huecos se rellenan con el último precio. Actualización automática con GitHub Actions.</li>
+      <li><b>CAPVX:</b> NAV oficial (capturado del sitio del fondo) desde su inicio el 20-sep-2024. Antes de esa fecha se usa un proxy con PSP (private equity listado), igual que en Core-Custom-Portfolios. El NAV se valúa por avalúo: su volatilidad y su correlación están <b>subestimadas</b> frente a un activo de mercado.</li>
+      <li><b>Vista en MXN:</b> cada precio en USD × USD/MXN (Yahoo, MXN=X) del mismo día. No incluye costo de cobertura.</li>
+      <li><b>Rebalanceo:</b> al primer día hábil de cada mes, trimestre o año; sin costos de transacción ni impuestos.</li>
+      <li><b>Proxies:</b> BKLN (préstamos apalancados, tasa flotante) es una referencia de mercado para crédito senior. No replica a Monroe ni a otros vehículos privados. BIL ≈ T-Bills (efectivo en USD).</li>
+      <li><b>Monte Carlo:</b> el bootstrap remuestrea bloques de 3 meses de rendimientos mensuales del propio portafolio en toda la muestra (desde ago-2021, incluye el bear market de 2022). Una muestra corta (2021–2026) hereda sus sesgos. El método paramétrico usa una normal con la media y la volatilidad que indiques. Ninguno es un pronóstico.</li>
+      <li><b>Portafolios base:</b> Core, Custom, “Todo Equities” Core y Evolve tienen los pesos del repo Core-Custom-Portfolios (sep-2026). Los marcados “ilustrativo” son ejemplos para análisis.</li>
+    </ul>
+  </section>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+"use strict";
+// ---------------- Universo y modelos ----------------
+const META = {
+  SPY:["S&P 500","Acciones EUA"], ACWI:["MSCI ACWI","Acciones globales"], VGT:["Tecnología (Vanguard)","Acciones EUA"],
+  XLK:["Tecnología (SPDR)","Acciones EUA"], XLV:["Salud (SPDR)","Acciones EUA"], EWJ:["Japón (iShares)","Internacional"],
+  CNYA:["China A (iShares)","Internacional"], INFR:["Infraestructura listada (ClearBridge)","Real assets"], MRVL:["Marvell","Acción individual"],
+  CLS:["Celestica","Acción individual"], FJP:["FT Japan AlphaDEX","First Trust"], GRID:["FT Smart Grid Infrastructure","First Trust"],
+  FTXL:["FT Nasdaq Semiconductor","First Trust"], CIBR:["FT Nasdaq Cybersecurity","First Trust"], TDIV:["FT Technology Dividend","First Trust"],
+  SDVY:["FT SMID Rising Dividend","First Trust"], AIRR:["FT RBA American Industrial Renaissance","First Trust"], FCG:["FT Natural Gas","First Trust"],
+  FEP:["FT Europe AlphaDEX","First Trust"], FDD:["FT STOXX Europe Select Dividend","First Trust"], EWW:["México (iShares)","Internacional"],
+  EFA:["Desarrollados ex-EUA (iShares)","Internacional"], EEM:["Emergentes (iShares)","Internacional"], AGG:["Bonos agregado EUA","Renta fija"],
+  IEF:["Treasuries 7-10a","Renta fija"], TLT:["Treasuries 20+a","Renta fija"], LQD:["Corporativos IG","Crédito"], HYG:["High yield","Crédito"],
+  BKLN:["Préstamos senior flotantes","Crédito"], BIL:["T-Bills 1-3m","Efectivo"], GLD:["Oro","Real assets"], PSP:["Private equity listado","Alternativos"],
+  CAPVX:["Calamos Aksia PE & Alternatives (CAPVX)","Alternativos"],
+};
+const BLOCKS = ["Acciones EUA","Acciones globales","Internacional","First Trust","Acción individual","Renta fija","Crédito","Efectivo","Real assets","Alternativos"];
+const PRESETS = {
+  "Core (Evolve)":{SPY:18,EWJ:5,ACWI:1.2,VGT:18,XLV:18,INFR:5.4,CNYA:4.4,CAPVX:30},
+  "Custom (Evolve)":{SPY:18,FJP:5,ACWI:1.24,VGT:18,GRID:1.8,FTXL:1.8,CIBR:1.8,MRVL:1.8,CLS:1.8,XLV:9,CNYA:4.36,INFR:5.4,CAPVX:30},
+  "Todo Equities · Core":{SPY:25,EWJ:17.36,ACWI:0.33,XLV:25,XLK:25,CNYA:7.31},
+  "Todo Equities · Evolve":{SPY:25,FJP:10,ACWI:12,XLV:10,XLK:25,CNYA:5,GRID:5,CIBR:5,FTXL:3},
+  "60/40 (SPY/AGG)":{SPY:60,AGG:40},
+  "100% S&P 500":{SPY:100},
+  "100% ACWI":{ACWI:100},
+  "Conservador ingreso (ilustrativo)":{BIL:20,AGG:25,LQD:15,BKLN:15,TDIV:10,SDVY:5,GLD:10},
+  "Balanceado Evolve (ilustrativo)":{SPY:25,ACWI:10,FJP:5,GRID:5,AIRR:5,TDIV:5,AGG:20,BKLN:10,CAPVX:10,GLD:5},
+  "Sesgo outlooks 2027 (ilustrativo)":{SPY:15,XLK:15,GRID:5,AIRR:5,EWW:5,LQD:20,IEF:10,BKLN:10,HYG:5,GLD:5,CAPVX:5},
+};
+const SLOT_DEF = [["A","Core (Evolve)","var(--s1)"],["B","Custom (Evolve)","var(--s2)"],["C","60/40 (SPY/AGG)","var(--s3)"]];
+const PERIODS = [["3m","3M"],["6m","6M"],["ytd","YTD"],["1y","1 año"],["3y","3 años"],["all","Desde 2021"]];
+const REBS = [["none","Ninguno"],["M","Mensual"],["Q","Trimestral"],["A","Anual"]];
+const EVENTS = [
+  ["Bear market 2022 (inflación y alzas de la Fed)","2022-01-01","2022-12-31"],
+  ["Desarme del carry del yen (ago-2024)","2024-07-01","2024-08-30"],
+  ["Choque arancelario (abr-2025)","2025-02-15","2025-05-15"],
+  ["Venta de IA (otoño 2026)","2026-09-01","2099-12-31"],
+];
+
+// ---------------- Estado ----------------
+const S = {period:"3y", ccy:"USD", reb:"Q", rf:{USD:4.0, MXN:7.0}, slots:[]};
+let D = null; // datos
+
+// ---------------- Utilidades ----------------
+const $ = id => document.getElementById(id);
+const fmtPct = (x,d=1) => (x==null||!isFinite(x)) ? "—" : (x*100).toFixed(d)+"%";
+const fmtNum = (x,d=2) => (x==null||!isFinite(x)) ? "—" : x.toFixed(d);
+const fmtMoney = x => (x==null||!isFinite(x)) ? "—" : Math.round(x).toLocaleString("es-MX");
+const cls = x => x>0?"pos":(x<0?"neg":"");
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v.replace(/var\(|\)/g,"")).trim() || v;
+const mean = a => a.reduce((s,x)=>s+x,0)/a.length;
+const std = a => { const m=mean(a); return Math.sqrt(a.reduce((s,x)=>s+(x-m)*(x-m),0)/(a.length-1)); };
+function quantile(sorted,q){ const p=(sorted.length-1)*q, b=Math.floor(p), r=p-b; return sorted[b+1]!==undefined ? sorted[b]+r*(sorted[b+1]-sorted[b]) : sorted[b]; }
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+// ---------------- Datos ----------------
+function px(tk,i){ const p=D.P[tk][i]; return S.ccy==="MXN" ? p*D.P["MXN=X"][i] : p; }
+function startIndex(){
+  const n=D.dates.length, last=D.dates[n-1], [y,m,d]=last.split("-").map(Number);
+  const back = mo => { const t=new Date(Date.UTC(y,m-1-mo,d)); return t.toISOString().slice(0,10); };
+  const target = {"3m":back(3),"6m":back(6),"ytd":`${y}-01-01`,"1y":back(12),"3y":back(36),"all":D.dates[0]}[S.period];
+  let i=0; while(i<n-1 && D.dates[i]<target) i++; return i;
+}
+function rebFlags(i0,i1){
+  const f=new Array(i1-i0+1).fill(false); if(S.reb==="none") return f;
+  for(let k=1;k<f.length;k++){ const a=D.dates[i0+k-1], b=D.dates[i0+k];
+    const ma=+a.slice(5,7), mb=+b.slice(5,7);
+    if(S.reb==="M" && ma!==mb) f[k]=true;
+    if(S.reb==="Q" && ma!==mb && (mb-1)%3===0) f[k]=true;
+    if(S.reb==="A" && a.slice(0,4)!==b.slice(0,4)) f[k]=true; }
+  return f;
+}
+function normWeights(w){ const t=Object.values(w).reduce((s,x)=>s+(+x||0),0); const o={}; if(t<=0) return o; for(const k in w) if(+w[k]>0) o[k]=(+w[k])/t; return o; }
+function simulate(weights,i0,i1){
+  const w=normWeights(weights), tks=Object.keys(w), fl=rebFlags(i0,i1);
+  let units={}; let V=1; tks.forEach(t=>units[t]=w[t]/px(t,i0));
+  const out=[1];
+  for(let i=i0+1;i<=i1;i++){
+    V=tks.reduce((s,t)=>s+units[t]*px(t,i),0); out.push(V);
+    if(fl[i-i0]) tks.forEach(t=>units[t]=V*w[t]/px(t,i));
+  }
+  return out;
+}
+const rets = v => v.slice(1).map((x,i)=>x/v[i]-1);
+function monthly(v,i0){ const m=[]; let last=v[0]; for(let k=1;k<v.length;k++){ const d=D.dates[i0+k], dn=D.dates[i0+k+1];
+  if(!dn || dn.slice(5,7)!==d.slice(5,7)){ m.push(v[k]/last-1); last=v[k]; } } return m; }
+function metrics(v,i0,i1,spyR){
+  const r=rets(v), days=(new Date(D.dates[i1])-new Date(D.dates[i0]))/864e5, yrs=Math.max(days/365.25,1e-9);
+  const tot=v[v.length-1]-1, cagr = yrs>=1 ? Math.pow(1+tot,1/yrs)-1 : null;
+  const vol=std(r)*Math.sqrt(252), down=Math.sqrt(r.reduce((s,x)=>s+Math.min(x,0)**2,0)/r.length)*Math.sqrt(252);
+  let pk=v[0], mdd=0; for(const x of v){ pk=Math.max(pk,x); mdd=Math.min(mdd,x/pk-1); }
+  const sr=[...r].sort((a,b)=>a-b), var95=quantile(sr,.05), tail=sr.filter(x=>x<=var95), cvar=mean(tail);
+  const rf=S.rf[S.ccy]/100, annRet = cagr!=null?cagr:(Math.pow(1+tot,1/yrs)-1);
+  const sharpe=(annRet-rf)/vol, sortino=(annRet-rf)/down;
+  const ms=mean(spyR), mr=mean(r); let cov=0,vs=0; for(let k=0;k<r.length;k++){cov+=(r[k]-mr)*(spyR[k]-ms); vs+=(spyR[k]-ms)**2;}
+  const mo=monthly(v,i0);
+  return {tot,cagr,vol,sharpe,sortino,mdd,var95,cvar,beta:cov/vs,best:mo.length?Math.max(...mo):null,worst:mo.length?Math.min(...mo):null,
+          posM:mo.length?mo.filter(x=>x>0).length/mo.length:null, calmar: cagr!=null&&mdd<0 ? cagr/-mdd : null};
+}
+
+// ---------------- Gráficas SVG ----------------
+function lineChart(el,dates,series,{h=300,yfmt=x=>x.toFixed(2),zero=null,area=false}={}){
+  const W=1000,H=h,ml=56,mr=14,mt=10,mb=28,iw=W-ml-mr,ih=H-mt-mb, n=dates.length;
+  let lo=Infinity,hi=-Infinity; series.forEach(s=>s.v.forEach(x=>{if(isFinite(x)){lo=Math.min(lo,x);hi=Math.max(hi,x);}}));
+  if(zero!=null){lo=Math.min(lo,zero);hi=Math.max(hi,zero);} const pad=(hi-lo)*.06||.01; lo-=pad; hi+=pad;
+  const X=i=>ml+iw*i/(n-1||1), Y=y=>mt+ih*(1-(y-lo)/(hi-lo));
+  let g=""; const nt=5; for(let k=0;k<=nt;k++){const y=lo+(hi-lo)*k/nt; g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--grid-line)"/><text x="${ml-6}" y="${Y(y)+4}" text-anchor="end" font-size="11" fill="var(--ink-muted)">${yfmt(y)}</text>`;}
+  const step=Math.max(1,Math.floor(n/7)); for(let i=0;i<n;i+=step) g+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--ink-muted)">${dates[i].slice(2,7).replace("-","/")}</text>`;
+  if(zero!=null) g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(zero)}" y2="${Y(zero)}" stroke="var(--ink-muted)" stroke-dasharray="3,3"/>`;
+  series.forEach(s=>{ const d=s.v.map((y,i)=>`${i?"L":"M"}${X(i).toFixed(1)},${Y(y).toFixed(1)}`).join("");
+    if(area && !s.dash) g+=`<path d="${d}L${X(n-1)},${Y(zero??lo)}L${X(0)},${Y(zero??lo)}Z" fill="${s.c}" opacity=".10"/>`;
+    g+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w||2}" ${s.dash?`stroke-dasharray="${s.dash}"`:""}/>`; });
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img">${g}<line id="hl" y1="${mt}" y2="${mt+ih}" stroke="var(--ink-muted)" display="none"/><rect x="${ml}" y="${mt}" width="${iw}" height="${ih}" fill="transparent"/></svg>`;
+  const svg=el.querySelector("svg"), hl=svg.querySelector("#hl"), tip=$("tip");
+  svg.addEventListener("mousemove",e=>{ const b=svg.getBoundingClientRect(), x=(e.clientX-b.left)*W/b.width;
+    const i=Math.max(0,Math.min(n-1,Math.round((x-ml)/iw*(n-1)))); hl.setAttribute("x1",X(i)); hl.setAttribute("x2",X(i)); hl.setAttribute("display","");
+    tip.innerHTML=`<b>${dates[i]}</b><br>`+series.map(s=>`<span style="color:${s.c}">●</span> ${esc(s.name)}: <span class="mono">${yfmt(s.v[i])}</span>`).join("<br>");
+    tip.style.display="block"; tip.style.left=Math.min(e.pageX+14,window.innerWidth-260)+"px"; tip.style.top=(e.pageY-10)+"px"; });
+  svg.addEventListener("mouseleave",()=>{hl.setAttribute("display","none"); tip.style.display="none";});
+}
+function hbar(el,rows,{fmt=x=>fmtPct(x),w=1000}={}){ // rows: [label, [{v,c,name}]]
+  const bh=14, gap=6, ml=210, mr=70, H=rows.length*(bh*rows[0][1].length+gap+6)+10;
+  let mx=1e-9, mn=0; rows.forEach(r=>r[1].forEach(b=>{mx=Math.max(mx,b.v); mn=Math.min(mn,b.v);}));
+  const iw=w-ml-mr, X=x=>ml+iw*(x-mn)/(mx-mn); let y=4, g="";
+  rows.forEach(([lab,bars])=>{ g+=`<text x="${ml-8}" y="${y+bh*bars.length/2+4}" text-anchor="end" font-size="12" fill="var(--ink)">${esc(lab)}</text>`;
+    bars.forEach(b=>{ const x0=X(Math.min(0,b.v)), x1=X(Math.max(0,b.v));
+      g+=`<rect x="${x0}" y="${y}" width="${Math.max(1,x1-x0)}" height="${bh-2}" fill="${b.c}" rx="2"><title>${esc(b.name||"")}: ${fmt(b.v)}</title></rect><text x="${(b.v>=0?x1+4:x0-4)}" y="${y+bh-4}" font-size="11" text-anchor="${b.v>=0?"start":"end"}" fill="var(--ink)" class="mono">${fmt(b.v)}</text>`; y+=bh; });
+    y+=gap+6; });
+  g+=`<line x1="${X(0)}" x2="${X(0)}" y1="0" y2="${H}" stroke="var(--ink-muted)"/>`;
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${H}">${g}</svg>`;
+}
+
+// ---------------- Constructor ----------------
+function slotWeightsHtml(s,si){
+  const keys=Object.keys(s.w);
+  let h=`<table class="wt">`; keys.forEach(k=>{ h+=`<tr><td title="${esc(META[k]?META[k][0]:k)}"><b>${esc(k)}</b> <span class="muted">${esc(META[k]?META[k][0]:"")}</span></td><td><input type="number" step="0.5" min="0" value="${s.w[k]}" data-s="${si}" data-k="${k}"></td><td><button class="x" data-s="${si}" data-del="${k}" title="Quitar">×</button></td></tr>`; });
+  h+=`</table>`;
+  const tot=keys.reduce((a,k)=>a+(+s.w[k]||0),0);
+  h+=`<div class="sum ${Math.abs(tot-100)>0.05?"bad":""}">Suma: ${tot.toFixed(2)}% ${Math.abs(tot-100)>0.05?"· se normaliza a 100% al simular":""}</div>`;
+  const opts=Object.keys(META).filter(k=>!(k in s.w)).map(k=>`<option value="${k}">${k} · ${esc(META[k][0])}</option>`).join("");
+  h+=`<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><select data-add="${si}" style="max-width:100%"><option value="">+ agregar activo…</option>${opts}</select><button class="btn ghost" data-norm="${si}">Normalizar</button></div>`;
+  return h;
+}
+function renderSlots(){
+  const box=$("slots"); box.innerHTML="";
+  S.slots.forEach((s,si)=>{ const d=document.createElement("div"); d.className="slot"; d.style.setProperty("--c",s.c);
+    d.innerHTML=`<div class="head"><b style="color:${s.c}">${s.id}</b><select data-preset="${si}" style="flex:1">${Object.keys(PRESETS).map(p=>`<option ${p===s.preset?"selected":""}>${esc(p)}</option>`).join("")}${s.preset==="Personalizado"?"<option selected>Personalizado</option>":""}</select></div><div id="w${si}">${slotWeightsHtml(s,si)}</div>`;
+    box.appendChild(d); });
+}
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.preset!==undefined){ const s=S.slots[+t.dataset.preset]; if(PRESETS[t.value]){ s.preset=t.value; s.w={...PRESETS[t.value]}; } renderSlots(); update(); }
+  else if(t.dataset.k){ const s=S.slots[+t.dataset.s]; s.w[t.dataset.k]=Math.max(0,+t.value||0); s.preset="Personalizado"; renderSlots(); update(); }
+  else if(t.dataset.add!==undefined && t.value){ const s=S.slots[+t.dataset.add]; s.w[t.value]=5; s.preset="Personalizado"; renderSlots(); update(); }
+});
+document.addEventListener("click",e=>{
+  const t=e.target;
+  if(t.dataset.del){ const s=S.slots[+t.dataset.s]; delete s.w[t.dataset.del]; s.preset="Personalizado"; renderSlots(); update(); }
+  if(t.dataset.norm!==undefined){ const s=S.slots[+t.dataset.norm]; const n=normWeights(s.w); for(const k in s.w) s.w[k]=+((n[k]||0)*100).toFixed(2); renderSlots(); update(); }
+});
+function seg(id,opts,key,cb){ const el=$(id); el.innerHTML=opts.map(([v,l])=>`<button data-v="${v}" class="${S[key]===v?"on":""}">${l}</button>`).join("");
+  el.onclick=e=>{ if(!e.target.dataset.v) return; S[key]=e.target.dataset.v; seg(id,opts,key,cb); cb&&cb(); update(); }; }
+
+// ---------------- Render principal ----------------
+let LAST=null;
+function update(){
+  const i1=D.dates.length-1, i0=startIndex(), dates=D.dates.slice(i0,i1+1);
+  $("periodNote").textContent=`Periodo: ${dates[0]} a ${dates[dates.length-1]} (${dates.length} días hábiles) · valores en ${S.ccy} · rebalanceo ${REBS.find(r=>r[0]===S.reb)[1].toLowerCase()}.`;
+  const vals=S.slots.map(s=>simulate(s.w,i0,i1)), spy=simulate({SPY:100},i0,i1), spyR=rets(spy);
+  // Backtest
+  const series=S.slots.map((s,k)=>({name:`${s.id} · ${s.preset}`,c:css(s.c),v:vals[k].map(x=>(x-1))}));
+  series.push({name:"S&P 500",c:css("var(--s4)"),v:spy.map(x=>x-1),w:1.4,dash:"4,3"});
+  $("lgBt").innerHTML=series.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.name)}</span>`).join("");
+  lineChart($("chCum"),dates,series,{yfmt:x=>fmtPct(x,1),zero:0});
+  const dd=v=>{let p=v[0]; return v.map(x=>{p=Math.max(p,x); return x/p-1;});};
+  lineChart($("chDd"),dates,series.map((s,k)=>({...s,v:dd(k<vals.length?vals[k]:spy)})),{h:190,yfmt:x=>fmtPct(x,0),zero:0,area:true});
+  const M=vals.map(v=>metrics(v,i0,i1,spyR)), Ms=metrics(spy,i0,i1,spyR);
+  const rows=[["Rendimiento total","tot",fmtPct],["CAGR (anualizado)","cagr",fmtPct],["Volatilidad anual","vol",fmtPct],["Sharpe","sharpe",x=>fmtNum(x)],
+    ["Sortino","sortino",x=>fmtNum(x)],["Máx. drawdown","mdd",fmtPct],["Calmar (CAGR/DD)","calmar",x=>fmtNum(x)],["VaR 95% diario","var95",x=>fmtPct(x,2)],["CVaR 95% diario","cvar",x=>fmtPct(x,2)],
+    ["Beta vs S&P 500","beta",x=>fmtNum(x)],["Mejor mes","best",fmtPct],["Peor mes","worst",fmtPct],["% meses positivos","posM",x=>fmtPct(x,0)]];
+  const head=`<tr><th>Métrica</th>${S.slots.map(s=>`<th style="color:${s.c}">${s.id} · ${esc(s.preset)}</th>`).join("")}<th>S&amp;P 500</th></tr>`;
+  $("tbMetrics").innerHTML=head+rows.map(([l,k,f])=>`<tr><td>${l}</td>${[...M,Ms].map(m=>`<td class="mono ${["tot","cagr","best","worst"].includes(k)?cls(m[k]):""}">${f(m[k])}</td>`).join("")}</tr>`).join("")
+    + (M[0].cagr==null?`<tr><td colspan="5" class="note">CAGR, Sharpe y Calmar anualizan el rendimiento total cuando el periodo es menor a un año: tómalos con cautela.</td></tr>`:"");
+  LAST={i0,i1,vals,M};
+  renderRisk(); renderStress(); prefillMc(); if($("tbMc").innerHTML) runMc();
+}
+function renderRisk(){
+  const {i0,i1}=LAST, s=S.slots[+$("riskSlot").value||0], w=normWeights(s.w), tks=Object.keys(w);
+  const R=tks.map(t=>{const a=[]; for(let i=i0+1;i<=i1;i++) a.push(px(t,i)/px(t,i-1)-1); return a;});
+  const n=R[0].length, mu=R.map(mean), C=tks.map((_,a)=>tks.map((_,b)=>{let c=0; for(let k=0;k<n;k++) c+=(R[a][k]-mu[a])*(R[b][k]-mu[b]); return c/(n-1);}));
+  const Sw=tks.map((_,a)=>tks.reduce((s2,_,b)=>s2+C[a][b]*w[tks[b]],0)), vp=tks.reduce((s2,t,a)=>s2+w[t]*Sw[a],0);
+  const rows=tks.map((t,a)=>[t,[{v:w[t],c:css("var(--s4)"),name:"Peso"},{v:w[t]*Sw[a]/vp,c:css(s.c),name:"Contribución al riesgo"}]]).sort((x,y)=>y[1][1].v-x[1][1].v);
+  hbar($("chRc"),rows);
+  // correlación
+  const sd=tks.map((_,a)=>Math.sqrt(C[a][a])), N=tks.length, cell=Math.min(46,560/N), W=110+cell*N, H=40+cell*N; let g="";
+  const pos=css("var(--corr-pos)"), neg=css("var(--corr-neg)");
+  tks.forEach((t,a)=>{ g+=`<text x="104" y="${40+cell*a+cell/2+4}" text-anchor="end" font-size="11" fill="var(--ink)">${t}</text><text x="${110+cell*a+cell/2}" y="32" text-anchor="middle" font-size="10" fill="var(--ink)" transform="rotate(-40 ${110+cell*a+cell/2} 32)">${t}</text>`;
+    tks.forEach((u,b)=>{ const r=C[a][b]/(sd[a]*sd[b]); g+=`<rect x="${110+cell*b}" y="${40+cell*a}" width="${cell-1}" height="${cell-1}" fill="${r>=0?pos:neg}" fill-opacity="${Math.abs(r).toFixed(2)}"><title>${t} / ${u}: ${r.toFixed(2)}</title></rect>`;
+      if(cell>=30) g+=`<text x="${110+cell*b+cell/2}" y="${40+cell*a+cell/2+4}" text-anchor="middle" font-size="10" fill="${Math.abs(r)>.55?"#fff":"var(--ink)"}">${r.toFixed(2)}</text>`; }); });
+  $("chCorr").innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="max-width:${W}px">${g}</svg>`;
+  // composición por bloque (todos los slots)
+  const comp=BLOCKS.map(b=>[b,S.slots.map(sl=>{const ww=normWeights(sl.w); return {v:Object.keys(ww).filter(k=>META[k]&&META[k][1]===b).reduce((x,k)=>x+ww[k],0),c:css(sl.c),name:`${sl.id}`};})]).filter(r=>r[1].some(b=>b.v>0));
+  hbar($("chComp"),comp);
+}
+function betas(){ // OLS de cada activo (USD) contra SPY e IEF, muestra completa
+  if(D._betas) return D._betas; const n=D.dates.length, r=t=>{const a=[]; for(let i=1;i<n;i++) a.push(D.P[t][i]/D.P[t][i-1]-1); return a;};
+  const x1=r("SPY"), x2=r("IEF"), m1=mean(x1), m2=mean(x2); let s11=0,s22=0,s12=0; for(let k=0;k<x1.length;k++){const a=x1[k]-m1,b=x2[k]-m2; s11+=a*a; s22+=b*b; s12+=a*b;}
+  const det=s11*s22-s12*s12, out={};
+  for(const t of Object.keys(META)){ const y=r(t), my=mean(y); let s1y=0,s2y=0; for(let k=0;k<y.length;k++){s1y+=(x1[k]-m1)*(y[k]-my); s2y+=(x2[k]-m2)*(y[k]-my);}
+    out[t]={eq:(s22*s1y-s12*s2y)/det, rt:(s11*s2y-s12*s1y)/det}; }
+  return D._betas=out;
+}
+function renderStress(){
+  const n=D.dates.length, head=`<tr><th>Episodio</th><th>Fechas (pico → valle S&amp;P)</th>${S.slots.map(s=>`<th style="color:${s.c}">${s.id} · ${esc(s.preset)}</th>`).join("")}<th>S&amp;P 500</th><th>USD/MXN</th></tr>`;
+  let body="";
+  EVENTS.forEach(([name,a,b])=>{
+    let ia=D.dates.findIndex(d=>d>=a); if(ia<0) return; let ib=n-1; for(let i=ia;i<n;i++){ if(D.dates[i]>b){ib=i-1;break;} }
+    if(ib-ia<3) return;
+    let pk=ia; for(let i=ia;i<=ib;i++) if(D.P.SPY[i]>D.P.SPY[pk]) pk=i; let tr=pk; for(let i=pk;i<=ib;i++) if(D.P.SPY[i]<D.P.SPY[tr]) tr=i;
+    if(tr===pk) return;
+    const r=w=>{const v=simulate(w,pk,tr); return v[v.length-1]-1;};
+    const fx=D.P["MXN=X"][tr]/D.P["MXN=X"][pk]-1;
+    body+=`<tr><td>${name}</td><td class="mono">${D.dates[pk]} → ${D.dates[tr]}</td>${S.slots.map(s=>{const x=r(s.w); return `<td class="mono ${cls(x)}">${fmtPct(x)}</td>`;}).join("")}<td class="mono ${cls(r({SPY:1}))}">${fmtPct(r({SPY:1}))}</td><td class="mono">${fmtPct(fx)}</td></tr>`;
+  });
+  // peor mes del periodo seleccionado
+  const {i0,vals}=LAST; const mo=vals.map(v=>monthly(v,i0));
+  body+=`<tr><td>Peor mes del periodo seleccionado</td><td class="muted">—</td>${mo.map(m=>{const x=m.length?Math.min(...m):null; return `<td class="mono ${cls(x)}">${fmtPct(x)}</td>`;}).join("")}<td></td><td></td></tr>`;
+  $("tbStress").innerHTML=head+body;
+  // choque hipotético
+  const B=betas(), eq=(+$("shEq").value||0)/100, ief=-7.3*(+$("shRt").value||0)/10000, fx=(+$("shFx").value||0)/100;
+  const imp=w=>{const ww=normWeights(w); let r=0; for(const t in ww) r+=ww[t]*(B[t].eq*eq+B[t].rt*ief); return S.ccy==="MXN"?(1+r)*(1+fx)-1:r;};
+  $("tbShock").innerHTML=`<tr><th>Escenario</th>${S.slots.map(s=>`<th style="color:${s.c}">${s.id} · ${esc(s.preset)}</th>`).join("")}</tr>`+
+    `<tr><td>Impacto estimado en ${S.ccy}</td>${S.slots.map(s=>{const x=imp(s.w); return `<td class="mono ${cls(x)}">${fmtPct(x)}</td>`;}).join("")}</tr>`+
+    `<tr><td class="muted">Beta a acciones / a tasas (IEF)</td>${S.slots.map(s=>{const ww=normWeights(s.w); let a=0,b=0; for(const t in ww){a+=ww[t]*B[t].eq; b+=ww[t]*B[t].rt;} return `<td class="mono muted">${a.toFixed(2)} / ${b.toFixed(2)}</td>`;}).join("")}</tr>`;
+}
+["shEq","shRt","shFx"].forEach(id=>document.addEventListener("input",e=>{ if(e.target.id===id) renderStress(); }));
+
+// ---------------- Monte Carlo ----------------
+function mcMonthly(k){ return monthly(simulate(S.slots[k].w,0,D.dates.length-1),0); } // muestra completa desde 2021
+function prefillMc(){ const k=+$("mcSlot").value||0;
+  const mo=mcMonthly(k); if(mo.length<2) return;
+  const mu=Math.pow(1+mean(mo),12)-1, sig=std(mo)*Math.sqrt(12);
+  if(!$("mcMu").dataset.touched) $("mcMu").value=(mu*100).toFixed(2); if(!$("mcSig").dataset.touched) $("mcSig").value=(sig*100).toFixed(2); }
+["mcMu","mcSig"].forEach(id=>$(id).addEventListener("input",()=>$(id).dataset.touched=1));
+$("mcMethod").onchange=()=>{$("paramBox").style.display=$("mcMethod").value==="param"?"flex":"none";};
+$("mcSlot").onchange=()=>{$("mcMu").dataset.touched="";$("mcSig").dataset.touched="";prefillMc();};
+function runMc(){
+  const k=+$("mcSlot").value||0, s=S.slots[k], yrs=Math.max(1,Math.min(30,+$("mcYears").value||10)), T=yrs*12, N=5000;
+  const init=+$("mcInit").value||0, flow=+$("mcFlow").value||0, goal=+$("mcGoal").value||0, method=$("mcMethod").value;
+  const mo=mcMonthly(k); const rnd=mulberry32(20261127);
+  if(method==="boot" && mo.length<12){ $("mcNote").textContent="El bootstrap necesita al menos 12 meses: elige un periodo más largo o el método paramétrico."; return; }
+  const mu=(+$("mcMu").value||0)/100, sig=(+$("mcSig").value||0)/100, mm=Math.log(1+mu)/12-0.5*(sig*sig)/12, ss=sig/Math.sqrt(12);
+  const gauss=()=>{let u=0,v=0; while(!u)u=rnd(); while(!v)v=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+  const paths=new Array(T+1).fill(0).map(()=>new Float64Array(N)); const contrib=[init];
+  for(let p=0;p<N;p++){ let V=init; paths[0][p]=V; let t=1;
+    while(t<=T){ if(method==="boot"){ const st=Math.floor(rnd()*(mo.length-2)); for(let b=0;b<3&&t<=T;b++,t++){ V=Math.max(0,V*(1+mo[st+b])+flow); paths[t][p]=V; } }
+      else { V=Math.max(0,V*Math.exp(mm+ss*gauss())+flow); paths[t][p]=V; t++; } } }
+  for(let t=1;t<=T;t++) contrib.push(Math.max(0,init+flow*t));
+  const qs=[.05,.25,.5,.75,.95], Q=qs.map(()=>[]);
+  for(let t=0;t<=T;t++){ const a=Array.from(paths[t]).sort((x,y)=>x-y); qs.forEach((q,j)=>Q[j].push(quantile(a,q))); }
+  const fin=Array.from(paths[T]), pGoal=fin.filter(x=>x>=goal).length/N, pLoss=fin.filter(x=>x<contrib[T]).length/N, pZero=fin.filter(x=>x<=0).length/N;
+  const med=Q[2][T], cagrMed = init>0&&flow===0 ? Math.pow(med/init,1/yrs)-1 : null;
+  $("mcKpis").innerHTML=[["Prob. de alcanzar la meta",fmtPct(pGoal,0)],["Prob. de terminar debajo de lo aportado",fmtPct(pLoss,0)],["Valor mediano final",fmtMoney(med)],[cagrMed!=null?"CAGR mediano":"Prob. de agotar el capital",cagrMed!=null?fmtPct(cagrMed):fmtPct(pZero,0)]]
+    .map(([l,v])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("");
+  // fan chart
+  const W=1000,H=320,ml=80,mr=14,mt=10,mb=28,iw=W-ml-mr,ih=H-mt-mb; const hi=Math.max(Q[4][T],goal,contrib[T])*1.05, lo=0;
+  const X=t=>ml+iw*t/T, Y=y=>mt+ih*(1-(y-lo)/(hi-lo)); let g="";
+  for(let k2=0;k2<=5;k2++){const y=lo+(hi-lo)*k2/5; g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--grid-line)"/><text x="${ml-6}" y="${Y(y)+4}" text-anchor="end" font-size="11" fill="var(--ink-muted)">${fmtMoney(y)}</text>`;}
+  for(let yv=0;yv<=yrs;yv+=Math.max(1,Math.round(yrs/10))) g+=`<text x="${X(yv*12)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--ink-muted)">año ${yv}</text>`;
+  const band=(a,b,c)=>`<path d="${a.map((y,t)=>`${t?"L":"M"}${X(t)},${Y(y)}`).join("")}${b.map((y,t)=>`L${X(T-t)},${Y(b[T-t])}`).join("")}Z" fill="${c}"/>`;
+  g+=band(Q[0],Q[4],"var(--band)")+band(Q[1],Q[3],"var(--band2)");
+  g+=`<path d="${Q[2].map((y,t)=>`${t?"L":"M"}${X(t)},${Y(y)}`).join("")}" fill="none" stroke="var(--s1)" stroke-width="2.2"/>`;
+  g+=`<path d="${contrib.map((y,t)=>`${t?"L":"M"}${X(t)},${Y(y)}`).join("")}" fill="none" stroke="var(--s4)" stroke-dasharray="4,3"/>`;
+  if(goal>0) g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="var(--s2)" stroke-width="1.6" stroke-dasharray="6,4"/>`;
+  $("chMc").innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+  const yrsShow=[1,3,5,10,15,20,30].filter(y=>y<=yrs); if(!yrsShow.includes(yrs)) yrsShow.push(yrs);
+  $("tbMc").innerHTML=`<tr><th>Año</th><th>P5</th><th>P25</th><th>Mediana</th><th>P75</th><th>P95</th><th>Aportado</th></tr>`+
+    yrsShow.map(y=>`<tr><td>${y}</td>${Q.map(q=>`<td class="mono">${fmtMoney(q[y*12])}</td>`).join("")}<td class="mono muted">${fmtMoney(contrib[y*12])}</td></tr>`).join("");
+  $("mcNote").innerHTML=`${s.id} · ${esc(s.preset)} · ${method==="boot"?`bootstrap de ${mo.length} meses de toda la muestra (${D.dates[0]} a ${D.dates[D.dates.length-1]}), independiente del periodo elegido arriba`:`normal con μ = ${fmtPct(mu)} y σ = ${fmtPct(sig)} anuales`} · moneda ${S.ccy} · ${N.toLocaleString("es-MX")} trayectorias, semilla fija · montos nominales, sin impuestos ni comisiones.`;
+}
+$("mcRun").onclick=runMc;
+
+// ---------------- Arranque ----------------
+function initTheme(){ const t=(()=>{try{return localStorage.getItem("theme");}catch(e){return null;}})(); if(t) document.documentElement.dataset.theme=t;
+  $("themeBtn").onclick=()=>{ const cur=document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+    const nx=cur==="dark"?"light":"dark"; document.documentElement.dataset.theme=nx; try{localStorage.setItem("theme",nx);}catch(e){} update(); if($("tbMc").innerHTML) runMc(); }; }
+async function main(){
+  initTheme();
+  const js=await (await fetch("data/prices.json",{cache:"no-store"})).json();
+  D={dates:js.dates,P:{}}; for(const t in js.prices){ D.P[t]=js.dates.map(d=>js.prices[t][d]); }
+  for(const k of Object.keys(META)) if(!D.P[k]||D.P[k].some(x=>x==null)) delete META[k];
+  $("lastData").textContent=`último dato: ${js.dates[js.dates.length-1]} · actualizado ${js.updated||"—"}`;
+  S.slots=SLOT_DEF.map(([id,p,c])=>({id,preset:p,c,w:{...PRESETS[p]}}));
+  for(const p in PRESETS) for(const k in PRESETS[p]) if(!META[k]) delete PRESETS[p][k];
+  const opt=S.slots.map((s,k)=>`<option value="${k}">${s.id}</option>`).join(""); $("riskSlot").innerHTML=opt; $("mcSlot").innerHTML=opt;
+  $("riskSlot").onchange=renderRisk;
+  $("rf").value=S.rf[S.ccy]; $("rf").oninput=()=>{S.rf[S.ccy]=+$("rf").value||0; update();};
+  seg("segPeriod",PERIODS,"period"); seg("segCcy",[["USD","USD"],["MXN","MXN"]],"ccy",()=>{$("rf").value=S.rf[S.ccy];}); seg("segReb",REBS,"reb");
+  renderSlots(); update(); runMc();
+  window.addEventListener("resize",()=>{});
+}
+main().catch(e=>{ $("lastData").textContent="Error al cargar datos: "+e.message; console.error(e); });
+</script>
+</body>
+</html>
