@@ -126,7 +126,7 @@ function initTheme(){ const t=(()=>{try{return localStorage.getItem("theme");}ca
     const nx=c==="dark"?"light":"dark"; document.documentElement.dataset.theme=nx; try{localStorage.setItem("theme",nx);}catch(e){} render(); }; }
 let rt; addEventListener("resize",()=>{clearTimeout(rt); rt=setTimeout(()=>PF&&bt(),150);});
 initTheme();
-fetch("data/portafolio.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{PF=j; sel=(j.versions&&j.versions.length)?null:(j.candidates.some(c=>c.id==="propuesta")?"propuesta":"black_litterman"); if(!sel) sel=j.candidates[0].id; $("gen").textContent="supuestos al "+j.generated; render();})
+fetch("data/portafolio.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{PF=j; sel=j.candidates.some(c=>c.id==="propuesta")?"propuesta":"black_litterman"; if(!sel) sel=j.candidates[0].id; $("gen").textContent="supuestos al "+j.generated; render();})
   .catch(e=>{$("gen").textContent="no se pudieron cargar los datos ("+e.message+")";});
 </script>
 </body>
