@@ -142,7 +142,7 @@ function sup(){
 }
 function ver(){
   const V=PF.versions||[];
-  $("ver").innerHTML=V.length?`<table class="m"><tr><th>Versión</th><th>Fecha</th><th>Método</th><th class="l">Pesos</th><th class="l">Razón</th></tr>`+V.map(v=>`<tr><td><b>${esc(v.version)}</b></td><td>${esc(v.fecha)}</td><td>${esc(v.metodo)}</td><td class="l">${Object.entries(v.pesos).map(([t,w])=>`${esc(t)} ${w}%`).join(" · ")}</td><td class="l">${esc(v.razon)}</td></tr>`).join("")+"</table>"
+  $("ver").innerHTML=V.length?`<table class="m"><tr><th>Versión</th><th>Fecha</th><th>Perfil</th><th>Método</th><th class="l">Pesos</th><th class="l">Razón</th></tr>`+V.map(v=>`<tr><td><b>${esc(v.version)}</b>${v===V[V.length-1]?' <span class="chip ow">activa</span>':""}</td><td>${esc(v.fecha)}</td><td>${esc(v.perfil||"moderado")}</td><td>${esc(v.metodo)}</td><td class="l">${Object.entries(v.pesos).map(([t,w])=>`${esc(t)} ${w}%`).join(" · ")}</td><td class="l">${esc(v.razon)}</td></tr>`).join("")+"</table>"
     :`<div class="banner">Todavía no hay versión elegida. El siguiente paso es elegir <b>v1</b> entre los candidatos de la sección 2; desde esa fecha empieza el seguimiento.</div>`;
 }
 
@@ -205,8 +205,8 @@ let PROF="mod";
 function profCands(){ return PROF==="gro"&&PF.growth? [PF.candidates.find(c=>c.id==="bench_6040"), ...PF.growth.candidates] : PF.candidates; }
 function peerList(){
   const v1=PF.candidates.find(c=>c.id==="propuesta"), L=[];
-  if(v1) L.push({...v1,label:"Santiago v1 (moderado)",own:true});
-  if(PF.growth) PF.growth.candidates.filter(c=>c.id!=="g_target_vol").forEach(c=>L.push({...c,own:true}));
+  if(v1) L.push({...v1,label:"v1 moderado (reemplazada)",own:false});
+  if(PF.growth) PF.growth.candidates.filter(c=>c.id!=="g_target_vol").forEach(c=>L.unshift({...c,label:c.id==="g_propuesta"?"Santiago v2 (Crecimiento)":c.label,own:c.id==="g_propuesta"}));
   (PF.peers||[]).forEach(p=>L.push(p));
   return L;
 }
@@ -249,7 +249,9 @@ $("segProf").onclick=e=>{const b=e.target.closest("button"); if(!b) return; PROF
   sel=PROF==="gro"?"g_propuesta":"propuesta"; ips(); cands(); detail(); bt();};
 let rt; addEventListener("resize",()=>{clearTimeout(rt); rt=setTimeout(()=>PF&&bt(),150);});
 initTheme();
-Promise.all([fetch("data/portafolio.json",{cache:"no-store"}).then(r=>r.json()),fetch("data/prices.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null)]).then(([j,px])=>{PX=px; PF=j; sel=j.candidates.some(c=>c.id==="propuesta")?"propuesta":"black_litterman"; if(!sel) sel=j.candidates[0].id; $("gen").textContent="supuestos al "+j.generated; render();})
+Promise.all([fetch("data/portafolio.json",{cache:"no-store"}).then(r=>r.json()),fetch("data/prices.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null)]).then(([j,px])=>{PX=px; PF=j; sel=j.candidates.some(c=>c.id==="propuesta")?"propuesta":"black_litterman"; if(!sel) sel=j.candidates[0].id; const lastV=(j.versions||[]).slice(-1)[0]; if(lastV&&lastV.perfil==="crecimiento"&&j.growth){ PROF="gro"; sel="g_propuesta";
+    [...$("segProf").children].forEach(x=>x.classList.toggle("on",x.dataset.v==="gro")); }
+  $("gen").textContent="supuestos al "+j.generated; render();})
   .catch(e=>{$("gen").textContent="no se pudieron cargar los datos ("+e.message+")";});
 </script>
 </body>
