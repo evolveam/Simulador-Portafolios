@@ -22,11 +22,11 @@ tr.sel td{background:var(--corr-mid)}
   <h1>Mi portafolio</h1>
   <div class="muted">Portafolio de práctica que vamos optimizando y evaluando · <span id="gen">cargando…</span></div>
   <nav class="site"><a href="index.html">Simulador</a><a href="mercado.html">Visión de mercado</a><a href="inversionistas.html">Inversionistas</a><a href="mi-portafolio.html" class="on">Mi portafolio</a></nav>
-  <nav class="toc"><a href="#s-trk">Seguimiento v1</a><a href="#s-peer">Comparativo vs peers</a><a href="#s-ips">1 · IPS</a><a href="#s-cand">2 · Candidatos</a><a href="#s-bt">3 · Historia</a><a href="#s-sup">4 · Supuestos</a><a href="#s-ver">5 · Versiones</a><a href="#s-proc">Cómo avanzamos</a></nav>
+  <nav class="toc"><a href="#s-ver">Composición</a><a href="#s-trk">Seguimiento</a><a href="#s-peer">Comparativo vs peers</a><a href="#s-ips">1 · IPS</a><a href="#s-cand">2 · Candidatos</a><a href="#s-bt">3 · Historia</a><a href="#s-sup">4 · Supuestos</a><a href="#s-proc">Cómo avanzamos</a></nav>
   <div class="banner" style="margin-top:12px"><b>Uso interno · portafolio de práctica.</b> No es dinero real ni una recomendación. Los rendimientos esperados vienen de las CMAs de las casas y la historia (desde 2021) es corta; ninguno es un pronóstico.</div>
 
   <section class="card" id="s-trk">
-    <h2>Seguimiento: <span id="trkTitle">v1</span></h2>
+    <h2>Seguimiento: <span id="trkTitle">mi portafolio</span></h2>
     <div class="note" id="trkNote"></div>
     <div class="kpis" id="trkKpis" style="margin-top:10px"></div>
     <div class="legend" id="trkLegend" style="margin-top:8px"></div>
@@ -39,7 +39,7 @@ tr.sel td{background:var(--corr-mid)}
 
   <section class="card" id="s-peer">
     <h2>Comparativo vs peers</h2>
-    <div class="note">Tus portafolios (v1 moderado y las propuestas de <b>Crecimiento</b>) contra portafolios de referencia: S&amp;P 500, acciones globales (ACWI), 80/20, 60/40 y los modelos de Evolve. <b>Hacia adelante</b>: rendimiento esperado con las CMAs base (JPM, BlackRock, Vanguard) y si aciertan los escépticos (GMO, AQR, RA). <b>Hacia atrás</b>: historia desde sep-2021 con rebalanceo mensual (un periodo dominado por el rally de acciones de EUA).</div>
+    <div class="note">Mi portafolio (perfil <b>Crecimiento</b>) contra portafolios de referencia: S&amp;P 500, acciones globales (ACWI), 80/20, 60/40 y los modelos de Evolve. <b>Hacia adelante</b>: rendimiento esperado con las CMAs base (JPM, BlackRock, Vanguard) y si aciertan los escépticos (GMO, AQR, RA). <b>Hacia atrás</b>: historia desde sep-2021 con rebalanceo mensual (un periodo dominado por el rally de acciones de EUA).</div>
     <div class="legend" id="peerLegend" style="margin-top:8px"></div>
     <div class="grid2">
       <div><h3>Riesgo contra rendimiento esperado</h3><div class="chart" id="chScatter"></div><div class="note">Punto lleno = CMAs base; punto hueco = escenario escéptico. Eje X = volatilidad histórica.</div></div>
@@ -53,7 +53,7 @@ tr.sel td{background:var(--corr-mid)}
 
   <section class="card" id="s-cand">
     <h2>2 · Candidatos optimizados</h2>
-    <div class="controls" style="margin-bottom:8px"><div class="ctl"><label>Perfil</label><div class="seg" id="segProf"><button data-v="mod" class="on">Moderado (v1)</button><button data-v="gro">Crecimiento (joven, alto riesgo)</button></div></div></div>
+    <div class="note" style="margin-bottom:6px">Cómo se eligió mi portafolio: los métodos que se compararon para el perfil Crecimiento (vol objetivo 15%).</div>
     <div class="note">Mismo universo de 17 instrumentos y mismas restricciones; cambia el método. "Esperado (base)" = mediana de las CMAs de JPM, BlackRock y Vanguard (geométrico, nominal USD); "Si aciertan los escépticos" = mismos pesos con las CMAs de GMO, AQR y Research Affiliates. "Historia" = backtest con rebalanceo mensual desde sep-2021 (incluye el bear market de 2022). Haz clic en una fila para ver su detalle.</div>
     <div class="scroll" style="margin-top:8px"><table class="m" id="tCand"></table></div>
     <div class="legend" id="blkLegend"></div>
@@ -61,7 +61,7 @@ tr.sel td{background:var(--corr-mid)}
       <div><h3 id="detTitle"></h3><div class="note" id="detWhy"></div><div class="scroll"><table class="m" id="tW" style="margin-top:6px"></table></div></div>
       <div><h3>Contribución al riesgo (top)</h3><div class="scroll"><table class="m" id="tRC"></table></div>
         <div style="margin-top:12px"><a class="btn" id="btnSim" href="index.html">Comparar en el simulador ↗</a></div>
-        <div class="note" style="margin-top:6px">Abre el simulador con el candidato elegido (A), Robusto (B) y 60/40 (C) para ver backtest, riesgo, estrés y Monte Carlo.</div></div>
+        <div class="note" style="margin-top:6px">Abre el simulador con el candidato elegido (A), 100% S&amp;P 500 (B) y 60/40 (C) para ver backtest, riesgo, estrés y Monte Carlo.</div></div>
     </div>
   </section>
 
@@ -73,15 +73,15 @@ tr.sel td{background:var(--corr-mid)}
     <div class="scroll" style="margin-top:8px"><table class="m" id="tSup"></table></div>
   </section>
 
-  <section class="card" id="s-ver"><h2>5 · Versiones del portafolio</h2><div id="ver"></div></section>
+  <section class="card" id="s-ver"><h2>Composición de mi portafolio</h2><div id="ver"></div></section>
 
   <section class="card" id="s-proc">
     <h2>Cómo avanzamos</h2>
     <ol class="steps">
-      <li><b>Elegir v1</b> entre los candidatos, con argumentos (no por el número más alto). Queda registrada con fecha, pesos y razón.</li>
-      <li><b>Seguimiento diario y mensual</b> contra el 60/40 y contra el candidato no elegido: rendimiento, riesgo y atribución.</li>
-      <li><b>Tilts con tesis:</b> cada desviación de v1 (p. ej., más Japón, menos duration) es una tesis en el diario, con qué descuenta el mercado e invalidación.</li>
-      <li><b>Re-optimización trimestral</b> con CMAs y house views actualizadas; si cambia mucho, nace v2 con su explicación.</li>
+      <li><b>Un solo portafolio vigente,</b> elegido entre los candidatos con argumentos (no por el número más alto), con fecha, pesos y razón.</li>
+      <li><b>Seguimiento diario y mensual</b> contra el 60/40 y los peers: rendimiento, riesgo y atribución.</li>
+      <li><b>Tilts con tesis:</b> cada desviación del portafolio (p. ej., más Japón, menos duration) es una tesis en el diario, con qué descuenta el mercado e invalidación.</li>
+      <li><b>Re-optimización trimestral</b> con CMAs y house views actualizadas; si cambia, se actualiza el portafolio (misma página, nueva fecha y explicación).</li>
       <li><b>Calibración:</b> ¿los supuestos y las tesis acertaron? Se ajustan reglas del IPS (matriz de principios de los inversionistas).</li>
     </ol>
   </section>
@@ -110,7 +110,7 @@ function cands(){
   const C=profCands();
   $("tCand").innerHTML=`<tr><th>Método</th><th>Esperado (base)</th><th>Si aciertan los escépticos</th><th>Vol</th><th>Sharpe</th><th>Hist. CAGR</th><th>Max DD</th><th>2022</th><th>Peor 12m</th><th>Ilíquido</th><th class="l">Mezcla</th></tr>`+
     C.map(c=>{const h=c.hist, dd=h.maxdd<PF.ips.drawdown_tolerable;
-      return `<tr data-id="${c.id}" style="cursor:pointer" class="${c.id===sel?"sel":""}"><td>${c.id==="propuesta"?"★ ":""}${esc(c.label)}</td><td><b>${fmt(c.exp_geom,1)}%</b></td><td>${c.exp_esceptico==null?"—":fmt(c.exp_esceptico,1)+"%"}</td><td>${fmt(c.vol,1)}%</td><td>${fmt(c.sharpe,2)}</td><td>${fmt(h.cagr,1)}%</td><td class="${dd?"neg":""}">${fmt(h.maxdd,1)}%</td><td class="${h.y2022<0?"neg":"pos"}">${pct(h.y2022)}</td><td>${pct(h.worst12)}</td><td>${fmt(c.illiquid,0)}%</td><td class="l">${stack(c.blocks)}</td></tr>`;}).join("");
+      return `<tr data-id="${c.id}" style="cursor:pointer" class="${c.id===sel?"sel":""}"><td>${c.id==="g_propuesta"?"★ <b>Mi portafolio</b> · ":""}${esc(c.label)}</td><td><b>${fmt(c.exp_geom,1)}%</b></td><td>${c.exp_esceptico==null?"—":fmt(c.exp_esceptico,1)+"%"}</td><td>${fmt(c.vol,1)}%</td><td>${fmt(c.sharpe,2)}</td><td>${fmt(h.cagr,1)}%</td><td class="${dd?"neg":""}">${fmt(h.maxdd,1)}%</td><td class="${h.y2022<0?"neg":"pos"}">${pct(h.y2022)}</td><td>${pct(h.worst12)}</td><td>${fmt(c.illiquid,0)}%</td><td class="l">${stack(c.blocks)}</td></tr>`;}).join("");
   $("blkLegend").innerHTML=Object.entries(BC).map(([b,c])=>`<span><i style="background:${c};height:10px"></i>${b}</span>`).join("");
   [...$("tCand").querySelectorAll("tr[data-id]")].forEach(r=>r.onclick=()=>{sel=r.dataset.id;cands();detail();});
 }
@@ -119,8 +119,8 @@ function detail(){
   $("detTitle").textContent=c.label; $("detWhy").textContent=c.why+(c.nota_vol?" ("+c.nota_vol+")":"");
   $("tW").innerHTML=`<tr><th>Instrumento</th><th class="l">Nombre</th><th>Bloque</th><th>Peso</th></tr>`+Object.entries(c.weights).map(([t,w])=>`<tr><td>${esc(t)}</td><td class="l">${esc(fullName(t))}<br><span class="muted">${esc((PF.inputs[t]||{}).nombre||"")}</span></td><td>${esc((PF.inputs[t]||{}).bloque||"")}</td><td><b>${fmt(w)}%</b></td></tr>`).join("");
   $("tRC").innerHTML=Object.keys(c.risk_contrib).length?`<tr><th>Instrumento</th><th>% del riesgo</th><th>% del peso</th></tr>`+Object.entries(c.risk_contrib).map(([t,v])=>`<tr><td>${esc(t)}</td><td>${fmt(v)}%</td><td>${fmt(c.weights[t])}%</td></tr>`).join(""):`<tr><td class="note">Sin dato (referencia)</td></tr>`;
-  const rob=PF.candidates.find(x=>x.id==="robust"), b=PF.candidates.find(x=>x.id==="bench_6040");
-  const st={p:"all",c:"USD",r:"Q",rf:{USD:+PF.cash.toFixed(2),MXN:7},s:[{p:"Personalizado",w:c.weights},{p:"Personalizado",w:(c.id==="robust"?PF.candidates.find(x=>x.id==="black_litterman"):rob).weights},{p:"60/40",w:b.weights}]};
+  const b=PF.candidates.find(x=>x.id==="bench_6040");
+  const st={p:"all",c:"USD",r:"Q",rf:{USD:+PF.cash.toFixed(2),MXN:7},s:[{p:"Personalizado",w:c.weights},{p:"100% S&P 500",w:{SPY:100}},{p:"60/40",w:b.weights}]};
   $("btnSim").href="index.html#"+encodeURIComponent(JSON.stringify(st));
 }
 function bt(){
@@ -141,9 +141,14 @@ function sup(){
     Object.values(PF.inputs).map(x=>`<tr><td class="l"><b>${esc(x.ticker)}</b> · ${esc(fullName(x.ticker))}</td><td class="l">${esc(x.cma)}</td><td class="${x.n_casas<2?"neg":""}">${x.n_casas}</td><td>${fmt(x.rango[0])}–${fmt(x.rango[1])}%</td><td>${fmt(x.mu_cma,1)}%</td><td>${fmt(x.mu_eq,1)}%</td><td><b>${fmt(x.mu_bl,1)}%</b></td><td>${fmt(x.vol)}% <span class="muted">${esc(x.vol_fuente)}</span></td><td>${fmt(x.vol_hist)}%</td></tr>`).join("");
 }
 function ver(){
-  const V=PF.versions||[];
-  $("ver").innerHTML=V.length?`<table class="m"><tr><th>Versión</th><th>Fecha</th><th>Perfil</th><th>Método</th><th class="l">Pesos</th><th class="l">Razón</th></tr>`+V.map(v=>`<tr><td><b>${esc(v.version)}</b>${v===V[V.length-1]?' <span class="chip ow">activa</span>':""}</td><td>${esc(v.fecha)}</td><td>${esc(v.perfil||"moderado")}</td><td>${esc(v.metodo)}</td><td class="l">${Object.entries(v.pesos).map(([t,w])=>`${esc(t)} ${w}%`).join(" · ")}</td><td class="l">${esc(v.razon)}</td></tr>`).join("")+"</table>"
-    :`<div class="banner">Todavía no hay versión elegida. El siguiente paso es elegir <b>v1</b> entre los candidatos de la sección 2; desde esa fecha empieza el seguimiento.</div>`;
+  const v=(PF.versions||[]).slice(-1)[0];
+  if(!v){ $("ver").innerHTML=`<div class="banner">Todavía no hay portafolio elegido.</div>`; return; }
+  $("ver").innerHTML=`<div class="kpis"><div class="kpi"><div class="l">Fecha</div><div class="v" style="font-size:18px">${esc(v.fecha)}</div></div>
+    <div class="kpi"><div class="l">Esperado (CMAs base)</div><div class="v" style="font-size:18px">${fmt(v.esperado_base,1)}%</div></div>
+    <div class="kpi"><div class="l">Si aciertan los escépticos</div><div class="v" style="font-size:18px">${fmt(v.esperado_esceptico,1)}%</div></div>
+    <div class="kpi"><div class="l">Vol ex-ante</div><div class="v" style="font-size:18px">${fmt(v.vol_exante,1)}%</div></div></div>
+    <div class="scroll" style="margin-top:10px"><table class="m"><tr><th class="l">Instrumento</th><th>Bloque</th><th>Peso</th></tr>${Object.entries(v.pesos).map(([t,w])=>`<tr><td class="l"><b>${esc(t)}</b> · ${esc(fullName(t))}</td><td>${esc(blockOf(t))}</td><td><b>${fmt(+w)}%</b></td></tr>`).join("")}</table></div>
+    <p class="note"><b>Por qué:</b> ${esc(v.razon)}</p>${(v.vigilar||[]).length?`<p class="note"><b>Vigilar:</b> ${v.vigilar.map(esc).join(" · ")}</p>`:""}`;
 }
 
 // ---------------- Seguimiento (buy-and-hold desde el inicio de la versión; precios de data/prices.json) ----------------
@@ -166,11 +171,11 @@ function track(){
   const V=PF.versions||[]; if(!V.length||!PX){ $("s-trk").style.display="none"; return; }
   const v=V[V.length-1], w0={}; Object.entries(v.pesos).forEach(([t,x])=>w0[t]=+x);
   const k0=lastOnOrBefore(PX.dates,v.inicio_seguimiento||v.fecha), D=PX.dates, kN=D.length-1;
-  $("trkTitle").textContent=`${v.version} desde el ${D[k0]}`;
-  const comps={[`${v.version} (Santiago)`]:w0, ...BENCH};
-  PF.candidates.filter(c=>["black_litterman","robust"].includes(c.id)).forEach(c=>comps[c.label]=c.weights);
+  $("trkTitle").textContent=`mi portafolio desde el ${D[k0]}`;
+  const comps={"Mi portafolio":w0, ...BENCH};
+  (PF.peers||[]).filter(p=>["100% S&P 500","100% ACWI (acciones globales)"].includes(p.label)).forEach(p=>comps[p.label]=p.weights);
   const S=Object.fromEntries(Object.entries(comps).map(([n,w])=>[n,trackSeries(w,k0)]));
-  const main=S[`${v.version} (Santiago)`], b=S["60/40 global (ACWI/AGG)"], ret=main[main.length-1]-1, rb=b[b.length-1]-1;
+  const main=S["Mi portafolio"], b=S["60/40 global (ACWI/AGG)"], ret=main[main.length-1]-1, rb=b[b.length-1]-1;
   const nd=kN-k0, init=PF.ips.monto_nocional_usd||1e6;
   let peak=1, dd=0; main.forEach(x=>{peak=Math.max(peak,x); dd=Math.min(dd,x/peak-1);});
   const dayRet=nd>0?main[nd]/main[nd-1]-1:null;
@@ -201,12 +206,11 @@ function track(){
 }
 
 // ---------------- Perfiles y comparativo vs peers ----------------
-let PROF="mod";
+let PROF="gro";
 function profCands(){ return PROF==="gro"&&PF.growth? [PF.candidates.find(c=>c.id==="bench_6040"), ...PF.growth.candidates] : PF.candidates; }
 function peerList(){
-  const v1=PF.candidates.find(c=>c.id==="propuesta"), L=[];
-  if(v1) L.push({...v1,label:"v1 moderado (reemplazada)",own:false});
-  if(PF.growth) PF.growth.candidates.filter(c=>c.id!=="g_target_vol").forEach(c=>L.unshift({...c,label:c.id==="g_propuesta"?"Santiago v2 (Crecimiento)":c.label,own:c.id==="g_propuesta"}));
+  const L=[];
+  if(PF.growth) PF.growth.candidates.filter(c=>c.id!=="g_target_vol").forEach(c=>L.unshift({...c,label:c.id==="g_propuesta"?"Mi portafolio":c.label,own:c.id==="g_propuesta"}));
   (PF.peers||[]).forEach(p=>L.push(p));
   return L;
 }
@@ -245,12 +249,9 @@ function render(){ track(); peers(); ips(); cands(); detail(); bt(); sup(); ver(
 function initTheme(){ const t=(()=>{try{return localStorage.getItem("theme");}catch(e){return null;}})(); if(t) document.documentElement.dataset.theme=t;
   $("themeBtn").onclick=()=>{ const c=document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
     const nx=c==="dark"?"light":"dark"; document.documentElement.dataset.theme=nx; try{localStorage.setItem("theme",nx);}catch(e){} render(); }; }
-$("segProf").onclick=e=>{const b=e.target.closest("button"); if(!b) return; PROF=b.dataset.v; [...$("segProf").children].forEach(x=>x.classList.toggle("on",x===b));
-  sel=PROF==="gro"?"g_propuesta":"propuesta"; ips(); cands(); detail(); bt();};
 let rt; addEventListener("resize",()=>{clearTimeout(rt); rt=setTimeout(()=>PF&&bt(),150);});
 initTheme();
-Promise.all([fetch("data/portafolio.json",{cache:"no-store"}).then(r=>r.json()),fetch("data/prices.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null)]).then(([j,px])=>{PX=px; PF=j; sel=j.candidates.some(c=>c.id==="propuesta")?"propuesta":"black_litterman"; if(!sel) sel=j.candidates[0].id; const lastV=(j.versions||[]).slice(-1)[0]; if(lastV&&lastV.perfil==="crecimiento"&&j.growth){ PROF="gro"; sel="g_propuesta";
-    [...$("segProf").children].forEach(x=>x.classList.toggle("on",x.dataset.v==="gro")); }
+Promise.all([fetch("data/portafolio.json",{cache:"no-store"}).then(r=>r.json()),fetch("data/prices.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null)]).then(([j,px])=>{PX=px; PF=j; sel=j.candidates.some(c=>c.id==="propuesta")?"propuesta":"black_litterman"; if(!sel) sel=j.candidates[0].id; if(j.growth){ PROF="gro"; sel="g_propuesta"; }
   $("gen").textContent="supuestos al "+j.generated; render();})
   .catch(e=>{$("gen").textContent="no se pudieron cargar los datos ("+e.message+")";});
 </script>
