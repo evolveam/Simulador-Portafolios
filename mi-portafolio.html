@@ -22,8 +22,20 @@ tr.sel td{background:var(--corr-mid)}
   <h1>Mi portafolio</h1>
   <div class="muted">Portafolio de práctica que vamos optimizando y evaluando · <span id="gen">cargando…</span></div>
   <nav class="site"><a href="index.html">Simulador</a><a href="mercado.html">Visión de mercado</a><a href="inversionistas.html">Inversionistas</a><a href="mi-portafolio.html" class="on">Mi portafolio</a></nav>
-  <nav class="toc"><a href="#s-ips">1 · IPS</a><a href="#s-cand">2 · Candidatos</a><a href="#s-bt">3 · Historia</a><a href="#s-sup">4 · Supuestos</a><a href="#s-ver">5 · Versiones</a><a href="#s-proc">Cómo avanzamos</a></nav>
+  <nav class="toc"><a href="#s-trk">Seguimiento v1</a><a href="#s-ips">1 · IPS</a><a href="#s-cand">2 · Candidatos</a><a href="#s-bt">3 · Historia</a><a href="#s-sup">4 · Supuestos</a><a href="#s-ver">5 · Versiones</a><a href="#s-proc">Cómo avanzamos</a></nav>
   <div class="banner" style="margin-top:12px"><b>Uso interno · portafolio de práctica.</b> No es dinero real ni una recomendación. Los rendimientos esperados vienen de las CMAs de las casas y la historia (desde 2021) es corta; ninguno es un pronóstico.</div>
+
+  <section class="card" id="s-trk">
+    <h2>Seguimiento: <span id="trkTitle">v1</span></h2>
+    <div class="note" id="trkNote"></div>
+    <div class="kpis" id="trkKpis" style="margin-top:10px"></div>
+    <div class="legend" id="trkLegend" style="margin-top:8px"></div>
+    <div class="chart" id="chTrk"></div>
+    <div class="grid2" style="margin-top:10px">
+      <div><h3>Desviación contra el objetivo por bloque</h3><div class="scroll"><table class="m" id="tDrift"></table></div><div class="note" id="driftNote"></div></div>
+      <div><h3>Contribución por posición</h3><div class="scroll"><table class="m" id="tContrib"></table></div></div>
+    </div>
+  </section>
 
   <section class="card" id="s-ips"><h2>1 · Política de inversión (IPS)</h2><div class="kpis" id="ips"></div><div class="note" id="ipsNote" style="margin-top:8px"></div></section>
 
@@ -120,13 +132,60 @@ function ver(){
   $("ver").innerHTML=V.length?`<table class="m"><tr><th>Versión</th><th>Fecha</th><th>Método</th><th class="l">Pesos</th><th class="l">Razón</th></tr>`+V.map(v=>`<tr><td><b>${esc(v.version)}</b></td><td>${esc(v.fecha)}</td><td>${esc(v.metodo)}</td><td class="l">${Object.entries(v.pesos).map(([t,w])=>`${esc(t)} ${w}%`).join(" · ")}</td><td class="l">${esc(v.razon)}</td></tr>`).join("")+"</table>"
     :`<div class="banner">Todavía no hay versión elegida. El siguiente paso es elegir <b>v1</b> entre los candidatos de la sección 2; desde esa fecha empieza el seguimiento.</div>`;
 }
-function render(){ ips(); cands(); detail(); bt(); sup(); ver(); }
+
+// ---------------- Seguimiento (buy-and-hold desde el inicio de la versión; precios de data/prices.json) ----------------
+let PX=null;
+const BENCH={"60/40 global (ACWI/AGG)":{ACWI:60,AGG:40}};
+function lastOnOrBefore(dates,d){let k=-1; for(let i=0;i<dates.length;i++){ if(dates[i]<=d) k=i; else break; } return k;}
+function trackSeries(w,k0){ // valor de USD 1 invertido en k0, sin rebalanceo
+  const t=Object.keys(w).filter(x=>PX.prices[x]); const tot=t.reduce((a,x)=>a+w[x],0);
+  return PX.dates.slice(k0).map(d=>t.reduce((a,x)=>a+(w[x]/tot)*(PX.prices[x][d]/PX.prices[x][PX.dates[k0]]),0));
+}
+function blockOf(t){ return (PF.inputs[t]||{}).bloque || (t==="ACWI"?"Acciones":t==="AGG"?"Renta fija":"Otro"); }
+function track(){
+  const V=PF.versions||[]; if(!V.length||!PX){ $("s-trk").style.display="none"; return; }
+  const v=V[V.length-1], w0={}; Object.entries(v.pesos).forEach(([t,x])=>w0[t]=+x);
+  const k0=lastOnOrBefore(PX.dates,v.inicio_seguimiento||v.fecha), D=PX.dates, kN=D.length-1;
+  $("trkTitle").textContent=`${v.version} desde el ${D[k0]}`;
+  const comps={[`${v.version} (Santiago)`]:w0, ...BENCH};
+  PF.candidates.filter(c=>["black_litterman","robust"].includes(c.id)).forEach(c=>comps[c.label]=c.weights);
+  const S=Object.fromEntries(Object.entries(comps).map(([n,w])=>[n,trackSeries(w,k0)]));
+  const main=S[`${v.version} (Santiago)`], b=S["60/40 global (ACWI/AGG)"], ret=main[main.length-1]-1, rb=b[b.length-1]-1;
+  const nd=kN-k0, init=PF.ips.monto_nocional_usd||1e6;
+  let peak=1, dd=0; main.forEach(x=>{peak=Math.max(peak,x); dd=Math.min(dd,x/peak-1);});
+  const dayRet=nd>0?main[nd]/main[nd-1]-1:null;
+  $("trkNote").innerHTML=nd===0?`El seguimiento arranca con el cierre del <b>${D[k0]}</b> (último disponible al ${esc(v.fecha)}). Los precios se actualizan solos dos veces al día; el primer resultado aparece tras el siguiente cierre.`:
+    `Valuación al cierre del <b>${D[kN]}</b> (${nd} sesiones). Buy-and-hold desde el inicio (sin rebalanceo), monto nocional USD ${fmt(init,0)}. CAPVX se valúa con su NAV (rezagado y suavizado).`;
+  const items=[["Valor del portafolio","USD "+fmt(init*(1+ret),0)],["Rendimiento desde el inicio",pct(ret*100,2)],["vs 60/40 global",((ret-rb)>=0?"+":"")+fmt((ret-rb)*100,2)+" pp"],
+    ["Último día",dayRet==null?"—":pct(dayRet*100,2)],["Caída máxima desde el inicio",pct(dd*100,2)],["Sesiones",String(nd)]];
+  $("trkKpis").innerHTML=items.map(([l,x])=>`<div class="kpi"><div class="l">${l}</div><div class="v" style="font-size:18px">${x}</div></div>`).join("");
+  // gráfica
+  const names=Object.keys(S), W=Math.max(320,$("chTrk").clientWidth||900), H=240, ml=50, mr=10, mt=10, mb=26, n=main.length;
+  $("trkLegend").innerHTML=names.map((nm,k)=>`<span><i style="background:${LC[(k+2)%LC.length]}"></i>${esc(nm)}</span>`).join("");
+  if(n<2){ $("chTrk").innerHTML=`<div class="note" style="padding:20px;text-align:center">La gráfica aparece con el primer cierre después del inicio.</div>`; }
+  else{
+    const all=names.flatMap(nm=>S[nm]), lo=Math.min(...all,1)-0.002, hi=Math.max(...all,1)+0.002, X=i=>ml+(W-ml-mr)*i/(n-1), Y=y=>mt+(H-mt-mb)*(1-(y-lo)/(hi-lo));
+    let g=""; for(let q=0;q<=4;q++){const y=lo+(hi-lo)*q/4; g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(y)}" y2="${Y(y)}" stroke="${css("--grid-line")}"/><text x="${ml-6}" y="${Y(y)+4}" font-size="11" text-anchor="end" fill="${css("--ink-muted")}">${pct((y-1)*100,1)}</text>`;}
+    [0,Math.floor((n-1)/2),n-1].forEach(i=>g+=`<text x="${X(i)}" y="${H-8}" font-size="11" text-anchor="middle" fill="${css("--ink-muted")}">${D[k0+i]}</text>`);
+    names.forEach((nm,k)=>g+=`<path d="${S[nm].map((y,i)=>(i?"L":"M")+X(i)+","+Y(y)).join("")}" fill="none" stroke="${LC[(k+2)%LC.length]}" stroke-width="${k===0?3:1.5}" ${k===1?'stroke-dasharray="5,4"':""}/>`);
+    $("chTrk").innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+  }
+  // desviación por bloque y contribución
+  const tot0=Object.values(w0).reduce((a,x)=>a+x,0), cur={}, contrib=[];
+  let vt=0; for(const t in w0){ if(!PX.prices[t]) continue; const r=PX.prices[t][D[kN]]/PX.prices[t][D[k0]]; const val=(w0[t]/tot0)*r; cur[t]=val; vt+=val; contrib.push([t,w0[t],(r-1)*100,(w0[t]/tot0)*(r-1)*100]); }
+  const blk={}; for(const t in w0){ const B=blockOf(t); blk[B]=blk[B]||{obj:0,act:0}; blk[B].obj+=w0[t]/tot0*100; blk[B].act+=(cur[t]||0)/vt*100; }
+  const band=5, alerts=Object.entries(blk).filter(([B,x])=>Math.abs(x.act-x.obj)>band);
+  $("tDrift").innerHTML=`<tr><th>Bloque</th><th>Objetivo</th><th>Actual</th><th>Desviación</th></tr>`+Object.entries(blk).sort((a,b)=>b[1].obj-a[1].obj).map(([B,x])=>{const d=x.act-x.obj; return `<tr><td>${esc(B)}</td><td>${fmt(x.obj)}%</td><td>${fmt(x.act)}%</td><td class="${Math.abs(d)>band?"neg":""}">${(d>0?"+":"")+fmt(d)} pp</td></tr>`;}).join("");
+  $("driftNote").innerHTML=alerts.length?`<span class="neg"><b>Rebalancear:</b> ${alerts.map(([B])=>esc(B)).join(", ")} fuera de la banda de ±${band} pp.</span>`:`Dentro de la banda de ±${band} pp por bloque (regla del IPS). Rebalanceo trimestral programado.`;
+  $("tContrib").innerHTML=`<tr><th>Instrumento</th><th>Peso inicial</th><th>Rendimiento</th><th>Contribución</th></tr>`+contrib.sort((a,b)=>Math.abs(b[3])-Math.abs(a[3])).map(([t,w,r,c])=>`<tr><td>${esc(t)}</td><td>${fmt(w)}%</td><td class="${r<0?"neg":r>0?"pos":""}">${pct(r,2)}</td><td class="${c<0?"neg":c>0?"pos":""}">${(c>0?"+":"")+fmt(c,2)} pp</td></tr>`).join("");
+}
+function render(){ track(); ips(); cands(); detail(); bt(); sup(); ver(); }
 function initTheme(){ const t=(()=>{try{return localStorage.getItem("theme");}catch(e){return null;}})(); if(t) document.documentElement.dataset.theme=t;
   $("themeBtn").onclick=()=>{ const c=document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
     const nx=c==="dark"?"light":"dark"; document.documentElement.dataset.theme=nx; try{localStorage.setItem("theme",nx);}catch(e){} render(); }; }
 let rt; addEventListener("resize",()=>{clearTimeout(rt); rt=setTimeout(()=>PF&&bt(),150);});
 initTheme();
-fetch("data/portafolio.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{PF=j; sel=j.candidates.some(c=>c.id==="propuesta")?"propuesta":"black_litterman"; if(!sel) sel=j.candidates[0].id; $("gen").textContent="supuestos al "+j.generated; render();})
+Promise.all([fetch("data/portafolio.json",{cache:"no-store"}).then(r=>r.json()),fetch("data/prices.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null)]).then(([j,px])=>{PX=px; PF=j; sel=j.candidates.some(c=>c.id==="propuesta")?"propuesta":"black_litterman"; if(!sel) sel=j.candidates[0].id; $("gen").textContent="supuestos al "+j.generated; render();})
   .catch(e=>{$("gen").textContent="no se pudieron cargar los datos ("+e.message+")";});
 </script>
 </body>
