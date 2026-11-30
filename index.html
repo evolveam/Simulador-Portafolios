@@ -174,7 +174,7 @@ nav.site a.on{background:var(--accent);color:#fff;border-color:var(--accent)}
     <div class="controls" id="paramBox" style="margin-top:8px;display:none">
       <div class="ctl"><label>Rendimiento esperado (% anual)</label><input type="number" id="mcMu" step="0.25"></div>
       <div class="ctl"><label>Volatilidad (% anual)</label><input type="number" id="mcSig" step="0.25"></div>
-      <div class="ctl" id="mcHouseBox" style="display:none"><label>Casa (CMAs)</label><select id="mcHouse"><option value="">Mediana de las casas</option></select></div>
+      <div class="ctl" id="mcHouseBox" style="display:none"><label>Casa (CMAs)</label><select id="mcHouse"><option value="">Mediana base (JPM, BlackRock, Vanguard)</option></select></div>
       <div class="note" style="align-self:center" id="paramHint">Por omisión, los del portafolio en toda la muestra desde 2021. Puedes poner supuestos de mercado de largo plazo (p. ej. los LTCMA de un banco).</div>
     </div>
     <div class="scroll" id="mcCmaBox" style="display:none;margin-top:8px"><table class="m" id="tbCma"></table></div>
@@ -484,7 +484,8 @@ const ACWI_MIX=[["us_large",.6],["dev_ex_us",.3],["em_equity",.1]]; // aproximac
 function cmaAssumption(k){
   const w=normWeights(S.slots[k].w), A=Object.fromEntries(KN.cmas.assets.map(a=>[a.key,a])), house=$("mcHouse").value;
   const pick=key=>{const a=A[key]; if(!a) return null; if(house&&a.houses[house]!=null) return {g:a.houses[house],src:house,vol:a.vol};
-    return {g:a.median,src:house?`mediana (sin dato de ${house})`:`mediana de ${a.n}`,vol:a.vol};};
+    const bm=a.base_median!=null?a.base_median:a.median;
+    return {g:bm,src:house?`mediana base (sin dato de ${house})`:(a.base_median!=null?`mediana base (${a.base_n})`:`mediana de ${a.n}`),vol:a.vol};};
   let ar=0, used=0; const rows=[], miss=[];
   for(const t in w){ const parts=t==="ACWI"?ACWI_MIX:[[KN.cma_map[t],1]]; let g=0, a=0, ok=true, srcs=[];
     for(const [key,f] of parts){ const r=key&&pick(key); if(!r){ok=false;break;} const v=(r.vol||0)/100; g+=f*r.g; a+=f*(r.g/100+v*v/2); srcs.push(r.src); }
@@ -592,7 +593,7 @@ async function main(){
   seg("segPeriod",PERIODS,"period"); seg("segCcy",[["USD","USD"],["MXN","MXN"]],"ccy",()=>{$("rf").value=S.rf[S.ccy];}); seg("segReb",REBS,"reb");
   renderSlots(); update(); runMc();
   try{ KN=await (await fetch("data/conocimiento.json",{cache:"no-store"})).json();
-    $("mcHouse").innerHTML+=Object.keys(KN.cmas.houses).map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join(""); }
+    $("mcHouse").innerHTML+=Object.entries(KN.cmas.houses).map(([h,m])=>`<option value="${esc(h)}">${esc(h)}${m.grupo==="esceptico"?" (escéptico)":""}</option>`).join(""); }
   catch(e){ KN=null; const o=[...$("mcMethod").options].find(x=>x.value==="cma"); if(o){o.disabled=true; o.textContent+=" (sin datos)";} }
 }
 main().catch(e=>{ $("lastData").textContent="Error al cargar datos: "+e.message; console.error(e); });

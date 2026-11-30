@@ -29,7 +29,7 @@ tr.sel td{background:var(--corr-mid)}
 
   <section class="card" id="s-cand">
     <h2>2 · Candidatos optimizados</h2>
-    <div class="note">Mismo universo de 17 instrumentos y mismas restricciones; cambia el método. "Esperado" = CMAs (geométrico, nominal USD). "Historia" = backtest con rebalanceo mensual desde sep-2021 (incluye el bear market de 2022). Haz clic en una fila para ver su detalle.</div>
+    <div class="note">Mismo universo de 17 instrumentos y mismas restricciones; cambia el método. "Esperado (base)" = mediana de las CMAs de JPM, BlackRock y Vanguard (geométrico, nominal USD); "Si aciertan los escépticos" = mismos pesos con las CMAs de GMO, AQR y Research Affiliates. "Historia" = backtest con rebalanceo mensual desde sep-2021 (incluye el bear market de 2022). Haz clic en una fila para ver su detalle.</div>
     <div class="scroll" style="margin-top:8px"><table class="m" id="tCand"></table></div>
     <div class="legend" id="blkLegend"></div>
     <div class="grid2" style="margin-top:10px">
@@ -83,9 +83,9 @@ function ips(){
 function stack(blocks){return `<div class="stack">`+Object.entries(blocks).map(([b,v])=>`<span style="width:${v}%;background:${BC[b]||"#999"}" title="${esc(b)} ${fmt(v)}%"></span>`).join("")+"</div>";}
 function cands(){
   const C=PF.candidates;
-  $("tCand").innerHTML=`<tr><th>Método</th><th>Esperado</th><th>Vol</th><th>Sharpe</th><th>Hist. CAGR</th><th>Max DD</th><th>2022</th><th>Peor 12m</th><th>Ilíquido</th><th class="l">Mezcla</th></tr>`+
+  $("tCand").innerHTML=`<tr><th>Método</th><th>Esperado (base)</th><th>Si aciertan los escépticos</th><th>Vol</th><th>Sharpe</th><th>Hist. CAGR</th><th>Max DD</th><th>2022</th><th>Peor 12m</th><th>Ilíquido</th><th class="l">Mezcla</th></tr>`+
     C.map(c=>{const h=c.hist, dd=h.maxdd<PF.ips.drawdown_tolerable;
-      return `<tr data-id="${c.id}" style="cursor:pointer" class="${c.id===sel?"sel":""}"><td>${esc(c.label)}</td><td><b>${fmt(c.exp_geom,1)}%</b></td><td>${fmt(c.vol,1)}%</td><td>${fmt(c.sharpe,2)}</td><td>${fmt(h.cagr,1)}%</td><td class="${dd?"neg":""}">${fmt(h.maxdd,1)}%</td><td class="${h.y2022<0?"neg":"pos"}">${pct(h.y2022)}</td><td>${pct(h.worst12)}</td><td>${fmt(c.illiquid,0)}%</td><td class="l">${stack(c.blocks)}</td></tr>`;}).join("");
+      return `<tr data-id="${c.id}" style="cursor:pointer" class="${c.id===sel?"sel":""}"><td>${c.id==="propuesta"?"★ ":""}${esc(c.label)}</td><td><b>${fmt(c.exp_geom,1)}%</b></td><td>${c.exp_esceptico==null?"—":fmt(c.exp_esceptico,1)+"%"}</td><td>${fmt(c.vol,1)}%</td><td>${fmt(c.sharpe,2)}</td><td>${fmt(h.cagr,1)}%</td><td class="${dd?"neg":""}">${fmt(h.maxdd,1)}%</td><td class="${h.y2022<0?"neg":"pos"}">${pct(h.y2022)}</td><td>${pct(h.worst12)}</td><td>${fmt(c.illiquid,0)}%</td><td class="l">${stack(c.blocks)}</td></tr>`;}).join("");
   $("blkLegend").innerHTML=Object.entries(BC).map(([b,c])=>`<span><i style="background:${c};height:10px"></i>${b}</span>`).join("");
   [...$("tCand").querySelectorAll("tr[data-id]")].forEach(r=>r.onclick=()=>{sel=r.dataset.id;cands();detail();});
 }
@@ -126,7 +126,7 @@ function initTheme(){ const t=(()=>{try{return localStorage.getItem("theme");}ca
     const nx=c==="dark"?"light":"dark"; document.documentElement.dataset.theme=nx; try{localStorage.setItem("theme",nx);}catch(e){} render(); }; }
 let rt; addEventListener("resize",()=>{clearTimeout(rt); rt=setTimeout(()=>PF&&bt(),150);});
 initTheme();
-fetch("data/portafolio.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{PF=j; sel=(j.versions&&j.versions.length)?null:"black_litterman"; if(!sel) sel=j.candidates[0].id; $("gen").textContent="supuestos al "+j.generated; render();})
+fetch("data/portafolio.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{PF=j; sel=(j.versions&&j.versions.length)?null:(j.candidates.some(c=>c.id==="propuesta")?"propuesta":"black_litterman"); if(!sel) sel=j.candidates[0].id; $("gen").textContent="supuestos al "+j.generated; render();})
   .catch(e=>{$("gen").textContent="no se pudieron cargar los datos ("+e.message+")";});
 </script>
 </body>
