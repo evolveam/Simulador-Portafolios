@@ -35,6 +35,7 @@ TICKERS = [
     "EWW", "EFA", "EEM",                                                          # regiones
     "AGG", "IEF", "TLT", "LQD", "HYG", "BKLN", "BIL",                             # renta fija / crédito
     "GLD", "PSP",                                                                 # oro / private equity listado
+    "IWM", "VGK", "TIP", "EMB", "VNQ", "DBC",                                     # bloques para el portafolio optimizado
     "MXN=X",
 ]
 # Si alguno de estos falla, la corrida termina con error (no se publica un archivo incompleto).

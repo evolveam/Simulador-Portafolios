@@ -89,7 +89,7 @@ nav.site a.on{background:var(--accent);color:#fff;border-color:var(--accent)}
   <button class="btn ghost themebtn" id="themeBtn" title="Cambiar tema">◐</button>
   <h1>Simulador de Portafolios Evolve</h1>
   <div class="muted">Backtest, riesgo, escenarios de estrés y Monte Carlo · <span id="lastData">cargando datos…</span></div>
-  <nav class="site"><a href="index.html" class="on">Simulador</a><a href="mercado.html">Visión de mercado</a><a href="inversionistas.html">Inversionistas</a></nav>
+  <nav class="site"><a href="index.html" class="on">Simulador</a><a href="mercado.html">Visión de mercado</a><a href="inversionistas.html">Inversionistas</a><a href="mi-portafolio.html">Mi portafolio</a></nav>
   <nav class="toc">
     <a href="#s-build">1 · Portafolios</a><a href="#s-bt">2 · Backtest</a><a href="#s-risk">3 · Riesgo</a>
     <a href="#s-stress">4 · Estrés</a><a href="#s-mc">5 · Monte Carlo</a><a href="#s-meth">Metodología</a>
@@ -218,6 +218,9 @@ const META = {
   IEF:["Treasuries 7-10a","Renta fija"], TLT:["Treasuries 20+a","Renta fija"], LQD:["Corporativos IG","Crédito"], HYG:["High yield","Crédito"],
   BKLN:["Préstamos senior flotantes","Crédito"], BIL:["T-Bills 1-3m","Efectivo"], GLD:["Oro","Real assets"], PSP:["Private equity listado","Alternativos"],
   CAPVX:["Calamos Aksia PE & Alternatives (CAPVX)","Alternativos"],
+  IWM:["Russell 2000 (small caps EUA)","Acciones EUA"], VGK:["Europa (Vanguard FTSE Europe)","Internacional"],
+  TIP:["TIPS (bonos ligados a inflación EUA)","Renta fija"], EMB:["Deuda soberana EM en USD","Crédito"],
+  VNQ:["REITs EUA (Vanguard)","Real assets"], DBC:["Commodities (Invesco DBC)","Real assets"],
 };
 const BLOCKS = ["Acciones EUA","Acciones globales","Internacional","First Trust","Acción individual","Renta fija","Crédito","Efectivo","Real assets","Alternativos"];
 const PRESETS = {
