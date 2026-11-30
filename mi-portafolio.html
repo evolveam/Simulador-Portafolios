@@ -104,7 +104,7 @@ function cands(){
 function detail(){
   const c=PF.candidates.find(x=>x.id===sel);
   $("detTitle").textContent=c.label; $("detWhy").textContent=c.why+(c.nota_vol?" ("+c.nota_vol+")":"");
-  $("tW").innerHTML=`<tr><th>Instrumento</th><th class="l">Nombre</th><th>Bloque</th><th>Peso</th></tr>`+Object.entries(c.weights).map(([t,w])=>`<tr><td>${esc(t)}</td><td class="l">${esc((PF.inputs[t]||{}).nombre||(t==="ACWI"?"MSCI ACWI":t==="AGG"?"Bonos agregado EUA":""))}</td><td>${esc((PF.inputs[t]||{}).bloque||"")}</td><td><b>${fmt(w)}%</b></td></tr>`).join("");
+  $("tW").innerHTML=`<tr><th>Instrumento</th><th class="l">Nombre</th><th>Bloque</th><th>Peso</th></tr>`+Object.entries(c.weights).map(([t,w])=>`<tr><td>${esc(t)}</td><td class="l">${esc(fullName(t))}<br><span class="muted">${esc((PF.inputs[t]||{}).nombre||"")}</span></td><td>${esc((PF.inputs[t]||{}).bloque||"")}</td><td><b>${fmt(w)}%</b></td></tr>`).join("");
   $("tRC").innerHTML=Object.keys(c.risk_contrib).length?`<tr><th>Instrumento</th><th>% del riesgo</th><th>% del peso</th></tr>`+Object.entries(c.risk_contrib).map(([t,v])=>`<tr><td>${esc(t)}</td><td>${fmt(v)}%</td><td>${fmt(c.weights[t])}%</td></tr>`).join(""):`<tr><td class="note">Sin dato (referencia)</td></tr>`;
   const rob=PF.candidates.find(x=>x.id==="robust"), b=PF.candidates.find(x=>x.id==="bench_6040");
   const st={p:"all",c:"USD",r:"Q",rf:{USD:+PF.cash.toFixed(2),MXN:7},s:[{p:"Personalizado",w:c.weights},{p:"Personalizado",w:(c.id==="robust"?PF.candidates.find(x=>x.id==="black_litterman"):rob).weights},{p:"60/40",w:b.weights}]};
@@ -125,7 +125,7 @@ function bt(){
 }
 function sup(){
   $("tSup").innerHTML=`<tr><th>Instrumento</th><th class="l">Clase CMA</th><th>Casas</th><th>Rango CMAs (geom.)</th><th>μ CMA</th><th>μ equilibrio</th><th>μ Black-Litterman</th><th>Vol usada</th><th>Vol hist.</th></tr>`+
-    Object.values(PF.inputs).map(x=>`<tr><td>${esc(x.ticker)} <span class="muted">${esc(x.nombre)}</span></td><td class="l">${esc(x.cma)}</td><td class="${x.n_casas<2?"neg":""}">${x.n_casas}</td><td>${fmt(x.rango[0])}–${fmt(x.rango[1])}%</td><td>${fmt(x.mu_cma,1)}%</td><td>${fmt(x.mu_eq,1)}%</td><td><b>${fmt(x.mu_bl,1)}%</b></td><td>${fmt(x.vol)}% <span class="muted">${esc(x.vol_fuente)}</span></td><td>${fmt(x.vol_hist)}%</td></tr>`).join("");
+    Object.values(PF.inputs).map(x=>`<tr><td class="l"><b>${esc(x.ticker)}</b> · ${esc(fullName(x.ticker))}</td><td class="l">${esc(x.cma)}</td><td class="${x.n_casas<2?"neg":""}">${x.n_casas}</td><td>${fmt(x.rango[0])}–${fmt(x.rango[1])}%</td><td>${fmt(x.mu_cma,1)}%</td><td>${fmt(x.mu_eq,1)}%</td><td><b>${fmt(x.mu_bl,1)}%</b></td><td>${fmt(x.vol)}% <span class="muted">${esc(x.vol_fuente)}</span></td><td>${fmt(x.vol_hist)}%</td></tr>`).join("");
 }
 function ver(){
   const V=PF.versions||[];
@@ -135,6 +135,13 @@ function ver(){
 
 // ---------------- Seguimiento (buy-and-hold desde el inicio de la versión; precios de data/prices.json) ----------------
 let PX=null;
+const FULL={SPY:"SPDR S&P 500 ETF Trust",IWM:"iShares Russell 2000 ETF",VGK:"Vanguard FTSE Europe ETF",EWJ:"iShares MSCI Japan ETF",
+  EEM:"iShares MSCI Emerging Markets ETF",BIL:"SPDR Bloomberg 1-3 Month T-Bill ETF",IEF:"iShares 7-10 Year Treasury Bond ETF",
+  TLT:"iShares 20+ Year Treasury Bond ETF",TIP:"iShares TIPS Bond ETF",LQD:"iShares iBoxx $ Investment Grade Corporate Bond ETF",
+  HYG:"iShares iBoxx $ High Yield Corporate Bond ETF",BKLN:"Invesco Senior Loan ETF",EMB:"iShares J.P. Morgan USD Emerging Markets Bond ETF",
+  VNQ:"Vanguard Real Estate ETF",GLD:"SPDR Gold Shares",DBC:"Invesco DB Commodity Index Tracking Fund",
+  CAPVX:"Calamos Aksia Private Equity and Alternatives Fund (clase I)",ACWI:"iShares MSCI ACWI ETF",AGG:"iShares Core U.S. Aggregate Bond ETF"};
+const fullName=t=>FULL[t]||((PF.inputs[t]||{}).nombre)||t;
 const BENCH={"60/40 global (ACWI/AGG)":{ACWI:60,AGG:40}};
 function lastOnOrBefore(dates,d){let k=-1; for(let i=0;i<dates.length;i++){ if(dates[i]<=d) k=i; else break; } return k;}
 function trackSeries(w,k0){ // valor de USD 1 invertido en k0, sin rebalanceo
@@ -177,7 +184,7 @@ function track(){
   const band=5, alerts=Object.entries(blk).filter(([B,x])=>Math.abs(x.act-x.obj)>band);
   $("tDrift").innerHTML=`<tr><th>Bloque</th><th>Objetivo</th><th>Actual</th><th>Desviación</th></tr>`+Object.entries(blk).sort((a,b)=>b[1].obj-a[1].obj).map(([B,x])=>{const d=x.act-x.obj; return `<tr><td>${esc(B)}</td><td>${fmt(x.obj)}%</td><td>${fmt(x.act)}%</td><td class="${Math.abs(d)>band?"neg":""}">${(d>0?"+":"")+fmt(d)} pp</td></tr>`;}).join("");
   $("driftNote").innerHTML=alerts.length?`<span class="neg"><b>Rebalancear:</b> ${alerts.map(([B])=>esc(B)).join(", ")} fuera de la banda de ±${band} pp.</span>`:`Dentro de la banda de ±${band} pp por bloque (regla del IPS). Rebalanceo trimestral programado.`;
-  $("tContrib").innerHTML=`<tr><th>Instrumento</th><th>Peso inicial</th><th>Rendimiento</th><th>Contribución</th></tr>`+contrib.sort((a,b)=>Math.abs(b[3])-Math.abs(a[3])).map(([t,w,r,c])=>`<tr><td>${esc(t)}</td><td>${fmt(w)}%</td><td class="${r<0?"neg":r>0?"pos":""}">${pct(r,2)}</td><td class="${c<0?"neg":c>0?"pos":""}">${(c>0?"+":"")+fmt(c,2)} pp</td></tr>`).join("");
+  $("tContrib").innerHTML=`<tr><th class="l">Instrumento</th><th>Peso inicial</th><th>Rendimiento</th><th>Contribución</th></tr>`+contrib.sort((a,b)=>Math.abs(b[3])-Math.abs(a[3])).map(([t,w,r,c])=>`<tr><td class="l"><b>${esc(t)}</b> · ${esc(fullName(t))}<br><span class="muted">${esc(blockOf(t))}</span></td><td>${fmt(w)}%</td><td class="${r<0?"neg":r>0?"pos":""}">${pct(r,2)}</td><td class="${c<0?"neg":c>0?"pos":""}">${(c>0?"+":"")+fmt(c,2)} pp</td></tr>`).join("");
 }
 function render(){ track(); ips(); cands(); detail(); bt(); sup(); ver(); }
 function initTheme(){ const t=(()=>{try{return localStorage.getItem("theme");}catch(e){return null;}})(); if(t) document.documentElement.dataset.theme=t;
