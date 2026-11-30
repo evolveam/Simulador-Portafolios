@@ -22,7 +22,7 @@ tr.sel td{background:var(--corr-mid)}
   <h1>Mi portafolio</h1>
   <div class="muted">Portafolio de práctica que vamos optimizando y evaluando · <span id="gen">cargando…</span></div>
   <nav class="site"><a href="index.html">Simulador</a><a href="mercado.html">Visión de mercado</a><a href="inversionistas.html">Inversionistas</a><a href="mi-portafolio.html" class="on">Mi portafolio</a></nav>
-  <nav class="toc"><a href="#s-trk">Seguimiento v1</a><a href="#s-ips">1 · IPS</a><a href="#s-cand">2 · Candidatos</a><a href="#s-bt">3 · Historia</a><a href="#s-sup">4 · Supuestos</a><a href="#s-ver">5 · Versiones</a><a href="#s-proc">Cómo avanzamos</a></nav>
+  <nav class="toc"><a href="#s-trk">Seguimiento v1</a><a href="#s-peer">Comparativo vs peers</a><a href="#s-ips">1 · IPS</a><a href="#s-cand">2 · Candidatos</a><a href="#s-bt">3 · Historia</a><a href="#s-sup">4 · Supuestos</a><a href="#s-ver">5 · Versiones</a><a href="#s-proc">Cómo avanzamos</a></nav>
   <div class="banner" style="margin-top:12px"><b>Uso interno · portafolio de práctica.</b> No es dinero real ni una recomendación. Los rendimientos esperados vienen de las CMAs de las casas y la historia (desde 2021) es corta; ninguno es un pronóstico.</div>
 
   <section class="card" id="s-trk">
@@ -37,10 +37,23 @@ tr.sel td{background:var(--corr-mid)}
     </div>
   </section>
 
+  <section class="card" id="s-peer">
+    <h2>Comparativo vs peers</h2>
+    <div class="note">Tus portafolios (v1 moderado y las propuestas de <b>Crecimiento</b>) contra portafolios de referencia: S&amp;P 500, acciones globales (ACWI), 80/20, 60/40 y los modelos de Evolve. <b>Hacia adelante</b>: rendimiento esperado con las CMAs base (JPM, BlackRock, Vanguard) y si aciertan los escépticos (GMO, AQR, RA). <b>Hacia atrás</b>: historia desde sep-2021 con rebalanceo mensual (un periodo dominado por el rally de acciones de EUA).</div>
+    <div class="legend" id="peerLegend" style="margin-top:8px"></div>
+    <div class="grid2">
+      <div><h3>Riesgo contra rendimiento esperado</h3><div class="chart" id="chScatter"></div><div class="note">Punto lleno = CMAs base; punto hueco = escenario escéptico. Eje X = volatilidad histórica.</div></div>
+      <div><h3>Historia: crecimiento de USD 1 desde sep-2021</h3><div class="chart" id="chPeers"></div></div>
+    </div>
+    <div class="scroll" style="margin-top:10px"><table class="m" id="tPeers"></table></div>
+    <div class="note" id="peerNote" style="margin-top:6px"></div>
+  </section>
+
   <section class="card" id="s-ips"><h2>1 · Política de inversión (IPS)</h2><div class="kpis" id="ips"></div><div class="note" id="ipsNote" style="margin-top:8px"></div></section>
 
   <section class="card" id="s-cand">
     <h2>2 · Candidatos optimizados</h2>
+    <div class="controls" style="margin-bottom:8px"><div class="ctl"><label>Perfil</label><div class="seg" id="segProf"><button data-v="mod" class="on">Moderado (v1)</button><button data-v="gro">Crecimiento (joven, alto riesgo)</button></div></div></div>
     <div class="note">Mismo universo de 17 instrumentos y mismas restricciones; cambia el método. "Esperado (base)" = mediana de las CMAs de JPM, BlackRock y Vanguard (geométrico, nominal USD); "Si aciertan los escépticos" = mismos pesos con las CMAs de GMO, AQR y Research Affiliates. "Historia" = backtest con rebalanceo mensual desde sep-2021 (incluye el bear market de 2022). Haz clic en una fila para ver su detalle.</div>
     <div class="scroll" style="margin-top:8px"><table class="m" id="tCand"></table></div>
     <div class="legend" id="blkLegend"></div>
@@ -86,7 +99,7 @@ function tip(e,h){const t=$("tip");if(!h){t.style.display="none";return;}t.inner
 const pct=(v,d=1)=>v==null?"—":(v>0?"+":"")+fmt(v,d)+"%";
 
 function ips(){
-  const I=PF.ips;
+  const I=PROF==="gro"&&PF.growth?{...PF.ips,...PF.growth.perfil}:PF.ips;
   const it=[["Moneda base",I.moneda_base],["Horizonte",I.horizonte_años+" años"],["Caída tolerable",I.drawdown_tolerable+"%"],["Vol objetivo",I.vol_objetivo+"%"],
     ["Máx. ilíquidos",I.max_ilíquidos+"%"],["Máx. por instrumento",I.max_por_instrumento+"%"],["Rebalanceo",I.rebalanceo],["Monto nocional","USD "+fmt(I.monto_nocional_usd,0)]];
   $("ips").innerHTML=it.map(([l,v])=>`<div class="kpi"><div class="l">${l}</div><div class="v" style="font-size:${String(v).length>14?"13px":"18px"}">${esc(v)}</div></div>`).join("");
@@ -94,7 +107,7 @@ function ips(){
 }
 function stack(blocks){return `<div class="stack">`+Object.entries(blocks).map(([b,v])=>`<span style="width:${v}%;background:${BC[b]||"#999"}" title="${esc(b)} ${fmt(v)}%"></span>`).join("")+"</div>";}
 function cands(){
-  const C=PF.candidates;
+  const C=profCands();
   $("tCand").innerHTML=`<tr><th>Método</th><th>Esperado (base)</th><th>Si aciertan los escépticos</th><th>Vol</th><th>Sharpe</th><th>Hist. CAGR</th><th>Max DD</th><th>2022</th><th>Peor 12m</th><th>Ilíquido</th><th class="l">Mezcla</th></tr>`+
     C.map(c=>{const h=c.hist, dd=h.maxdd<PF.ips.drawdown_tolerable;
       return `<tr data-id="${c.id}" style="cursor:pointer" class="${c.id===sel?"sel":""}"><td>${c.id==="propuesta"?"★ ":""}${esc(c.label)}</td><td><b>${fmt(c.exp_geom,1)}%</b></td><td>${c.exp_esceptico==null?"—":fmt(c.exp_esceptico,1)+"%"}</td><td>${fmt(c.vol,1)}%</td><td>${fmt(c.sharpe,2)}</td><td>${fmt(h.cagr,1)}%</td><td class="${dd?"neg":""}">${fmt(h.maxdd,1)}%</td><td class="${h.y2022<0?"neg":"pos"}">${pct(h.y2022)}</td><td>${pct(h.worst12)}</td><td>${fmt(c.illiquid,0)}%</td><td class="l">${stack(c.blocks)}</td></tr>`;}).join("");
@@ -102,7 +115,7 @@ function cands(){
   [...$("tCand").querySelectorAll("tr[data-id]")].forEach(r=>r.onclick=()=>{sel=r.dataset.id;cands();detail();});
 }
 function detail(){
-  const c=PF.candidates.find(x=>x.id===sel);
+  const c=profCands().find(x=>x.id===sel)||profCands()[profCands().length-1];
   $("detTitle").textContent=c.label; $("detWhy").textContent=c.why+(c.nota_vol?" ("+c.nota_vol+")":"");
   $("tW").innerHTML=`<tr><th>Instrumento</th><th class="l">Nombre</th><th>Bloque</th><th>Peso</th></tr>`+Object.entries(c.weights).map(([t,w])=>`<tr><td>${esc(t)}</td><td class="l">${esc(fullName(t))}<br><span class="muted">${esc((PF.inputs[t]||{}).nombre||"")}</span></td><td>${esc((PF.inputs[t]||{}).bloque||"")}</td><td><b>${fmt(w)}%</b></td></tr>`).join("");
   $("tRC").innerHTML=Object.keys(c.risk_contrib).length?`<tr><th>Instrumento</th><th>% del riesgo</th><th>% del peso</th></tr>`+Object.entries(c.risk_contrib).map(([t,v])=>`<tr><td>${esc(t)}</td><td>${fmt(v)}%</td><td>${fmt(c.weights[t])}%</td></tr>`).join(""):`<tr><td class="note">Sin dato (referencia)</td></tr>`;
@@ -111,7 +124,7 @@ function detail(){
   $("btnSim").href="index.html#"+encodeURIComponent(JSON.stringify(st));
 }
 function bt(){
-  const C=PF.candidates, W=Math.max(320,$("chBt").clientWidth||900), H=300, ml=46, mr=10, mt=10, mb=26;
+  const C=profCands(), W=Math.max(320,$("chBt").clientWidth||900), H=300, ml=46, mr=10, mt=10, mb=26;
   const all=C.flatMap(c=>c.hist.path.map(p=>p[1])), lo=Math.min(...all)*0.97, hi=Math.max(...all)*1.02, n=C[0].hist.path.length;
   const X=i=>ml+(W-ml-mr)*i/(n-1), Y=v=>mt+(H-mt-mb)*(1-(v-lo)/(hi-lo));
   let g=""; for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4; g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css("--grid-line")}"/><text x="${ml-6}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="${css("--ink-muted")}">${fmt(v,2)}</text>`;}
@@ -186,10 +199,54 @@ function track(){
   $("driftNote").innerHTML=alerts.length?`<span class="neg"><b>Rebalancear:</b> ${alerts.map(([B])=>esc(B)).join(", ")} fuera de la banda de ±${band} pp.</span>`:`Dentro de la banda de ±${band} pp por bloque (regla del IPS). Rebalanceo trimestral programado.`;
   $("tContrib").innerHTML=`<tr><th class="l">Instrumento</th><th>Peso inicial</th><th>Rendimiento</th><th>Contribución</th></tr>`+contrib.sort((a,b)=>Math.abs(b[3])-Math.abs(a[3])).map(([t,w,r,c])=>`<tr><td class="l"><b>${esc(t)}</b> · ${esc(fullName(t))}<br><span class="muted">${esc(blockOf(t))}</span></td><td>${fmt(w)}%</td><td class="${r<0?"neg":r>0?"pos":""}">${pct(r,2)}</td><td class="${c<0?"neg":c>0?"pos":""}">${(c>0?"+":"")+fmt(c,2)} pp</td></tr>`).join("");
 }
-function render(){ track(); ips(); cands(); detail(); bt(); sup(); ver(); }
+
+// ---------------- Perfiles y comparativo vs peers ----------------
+let PROF="mod";
+function profCands(){ return PROF==="gro"&&PF.growth? [PF.candidates.find(c=>c.id==="bench_6040"), ...PF.growth.candidates] : PF.candidates; }
+function peerList(){
+  const v1=PF.candidates.find(c=>c.id==="propuesta"), L=[];
+  if(v1) L.push({...v1,label:"Santiago v1 (moderado)",own:true});
+  if(PF.growth) PF.growth.candidates.filter(c=>c.id!=="g_target_vol").forEach(c=>L.push({...c,own:true}));
+  (PF.peers||[]).forEach(p=>L.push(p));
+  return L;
+}
+const PC=["#156082","#E07B39","#C0392B","#8E8E8E","#5D6D7E","#0F7A6C","#B7950B","#8E44AD","#16A085","#2C3E50"];
+function peers(){
+  const L=peerList(); if(!L.length){ $("s-peer").style.display="none"; return; }
+  const col=i=>PC[i%PC.length];
+  $("peerLegend").innerHTML=L.map((c,i)=>`<span><i style="background:${col(i)};height:${c.own?4:3}px"></i>${c.own?"<b>":""}${esc(c.label)}${c.own?"</b>":""}</span>`).join("");
+  const W=Math.max(300,$("chScatter").clientWidth||480), H=300, ml=44, mr=12, mt=10, mb=30;
+  const xs=L.map(c=>c.hist.vol), ys=L.flatMap(c=>[c.exp_geom,c.exp_esceptico]);
+  const x0=Math.floor(Math.min(...xs)-1), x1=Math.ceil(Math.max(...xs)+1), y0=Math.floor(Math.min(...ys)-0.5), y1=Math.ceil(Math.max(...ys)+0.5);
+  const X=v=>ml+(W-ml-mr)*(v-x0)/(x1-x0), Y=v=>mt+(H-mt-mb)*(1-(v-y0)/(y1-y0));
+  let g=""; for(let v=y0;v<=y1;v++) g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css("--grid-line")}"/><text x="${ml-6}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="${css("--ink-muted")}">${v}%</text>`;
+  for(let v=x0;v<=x1;v+=2) g+=`<text x="${X(v)}" y="${H-12}" font-size="11" text-anchor="middle" fill="${css("--ink-muted")}">${v}%</text>`;
+  g+=`<text x="${(W+ml)/2}" y="${H}" font-size="11" text-anchor="middle" fill="${css("--ink-muted")}">volatilidad histórica</text>`;
+  L.forEach((c,i)=>{ g+=`<line x1="${X(c.hist.vol)}" x2="${X(c.hist.vol)}" y1="${Y(c.exp_geom)}" y2="${Y(c.exp_esceptico)}" stroke="${col(i)}" stroke-width="1.5" opacity=".6"/>`
+    +`<circle cx="${X(c.hist.vol)}" cy="${Y(c.exp_esceptico)}" r="${c.own?6:5}" fill="${css("--card")}" stroke="${col(i)}" stroke-width="2" data-t="${esc(c.label)}: escéptico ${fmt(c.exp_esceptico,1)}%"/>`
+    +`<circle cx="${X(c.hist.vol)}" cy="${Y(c.exp_geom)}" r="${c.own?7:5}" fill="${col(i)}" stroke="${css("--card")}" stroke-width="1.5" data-t="${esc(c.label)}: base ${fmt(c.exp_geom,1)}% · vol ${fmt(c.hist.vol,1)}%"/>`; });
+  $("chScatter").innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+  $("chScatter").querySelectorAll("[data-t]").forEach(el=>{el.onmousemove=e=>tip(e,el.dataset.t);el.onmouseleave=e=>tip(e,null);});
+  const W2=Math.max(300,$("chPeers").clientWidth||480), H2=300, n=L[0].hist.path.length;
+  const all=L.flatMap(c=>c.hist.path.map(p=>p[1])), lo=Math.min(...all)*0.97, hi=Math.max(...all)*1.02;
+  const X2=i=>ml+(W2-ml-mr)*i/(n-1), Y2=v=>mt+(H2-mt-mb)*(1-(v-lo)/(hi-lo));
+  let h=""; for(let q=0;q<=4;q++){const v=lo+(hi-lo)*q/4; h+=`<line x1="${ml}" x2="${W2-mr}" y1="${Y2(v)}" y2="${Y2(v)}" stroke="${css("--grid-line")}"/><text x="${ml-6}" y="${Y2(v)+4}" font-size="11" text-anchor="end" fill="${css("--ink-muted")}">${fmt(v,2)}</text>`;}
+  L[0].hist.path.forEach((p,i)=>{ if(p[0].slice(5,7)==="01") h+=`<text x="${X2(i)}" y="${H2-12}" font-size="11" text-anchor="middle" fill="${css("--ink-muted")}">${p[0].slice(0,4)}</text>`; });
+  L.forEach((c,i)=>h+=`<path d="${c.hist.path.map((p,k)=>(k?"L":"M")+X2(k)+","+Y2(p[1])).join("")}" fill="none" stroke="${col(i)}" stroke-width="${c.own?2.8:1.4}" ${c.own?"":'stroke-dasharray="4,3"'}/>`);
+  $("chPeers").innerHTML=`<svg viewBox="0 0 ${W2} ${H2}">${h}<rect x="${ml}" y="${mt}" width="${W2-ml-mr}" height="${H2-mt-mb}" fill="transparent" id="pHit"/></svg>`;
+  $("pHit").onmousemove=e=>{const r=e.target.getBoundingClientRect(), i=Math.round((e.clientX-r.left)/r.width*(n-1)); if(i<0||i>=n) return;
+    tip(e,`<b>${L[0].hist.path[i][0]}</b><br>`+L.map(c=>`${esc(c.label)}: ${fmt(c.hist.path[i][1],2)}`).join("<br>"));};
+  $("pHit").onmouseleave=e=>tip(e,null);
+  $("tPeers").innerHTML=`<tr><th class="l">Portafolio</th><th>Esperado base</th><th>Escéptico</th><th>Hist. CAGR</th><th>Vol hist.</th><th>Max DD</th><th>2022</th><th>Peor 12m</th><th>Ilíquido</th></tr>`+
+    L.map((c,i)=>`<tr${c.own?' class="sel"':""}><td class="l"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${col(i)};margin-right:6px"></i>${c.own?"<b>":""}${esc(c.label)}${c.own?"</b>":""}</td><td><b>${fmt(c.exp_geom,1)}%</b></td><td>${fmt(c.exp_esceptico,1)}%</td><td>${fmt(c.hist.cagr,1)}%</td><td>${fmt(c.hist.vol,1)}%</td><td class="neg">${fmt(c.hist.maxdd,1)}%</td><td class="${c.hist.y2022<0?"neg":"pos"}">${pct(c.hist.y2022)}</td><td>${pct(c.hist.worst12)}</td><td>${fmt(c.illiquid,0)}%</td></tr>`).join("");
+  $("peerNote").textContent="Los modelos de Evolve (Core, Custom) se evalúan con rebalanceo mensual; en su repo original son buy-and-hold. Las CMAs de sectores e instrumentos individuales (VGT, XLV, MRVL…) se aproximan con acciones EUA large cap. CAPVX se valúa por NAV (suavizado): su riesgo histórico está subestimado.";
+}
+function render(){ track(); peers(); ips(); cands(); detail(); bt(); sup(); ver(); }
 function initTheme(){ const t=(()=>{try{return localStorage.getItem("theme");}catch(e){return null;}})(); if(t) document.documentElement.dataset.theme=t;
   $("themeBtn").onclick=()=>{ const c=document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
     const nx=c==="dark"?"light":"dark"; document.documentElement.dataset.theme=nx; try{localStorage.setItem("theme",nx);}catch(e){} render(); }; }
+$("segProf").onclick=e=>{const b=e.target.closest("button"); if(!b) return; PROF=b.dataset.v; [...$("segProf").children].forEach(x=>x.classList.toggle("on",x===b));
+  sel=PROF==="gro"?"g_propuesta":"propuesta"; ips(); cands(); detail(); bt();};
 let rt; addEventListener("resize",()=>{clearTimeout(rt); rt=setTimeout(()=>PF&&bt(),150);});
 initTheme();
 Promise.all([fetch("data/portafolio.json",{cache:"no-store"}).then(r=>r.json()),fetch("data/prices.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null)]).then(([j,px])=>{PX=px; PF=j; sel=j.candidates.some(c=>c.id==="propuesta")?"propuesta":"black_litterman"; if(!sel) sel=j.candidates[0].id; $("gen").textContent="supuestos al "+j.generated; render();})
