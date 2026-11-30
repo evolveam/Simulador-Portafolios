@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inversionistas · Evolve</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="wrap">
+  <button class="btn ghost themebtn" id="themeBtn" title="Cambiar tema">◐</button>
+  <h1>Inversionistas destacados</h1>
+  <div class="muted">Qué piensan, qué tienen y en qué coinciden: fichas con fuentes primarias y posiciones 13F · <span id="gen">cargando…</span></div>
+  <nav class="site"><a href="index.html">Simulador</a><a href="mercado.html">Visión de mercado</a><a href="inversionistas.html" class="on">Inversionistas</a></nav>
+  <nav class="toc"><a href="#s-fichas">1 · Fichas</a><a href="#s-13f">2 · Posiciones 13F</a><a href="#s-coin">3 · Coincidencias</a><a href="#s-prin">4 · Matriz de principios</a></nav>
+  <div class="banner" style="margin-top:12px"><b>Uso interno.</b> Resúmenes propios de cartas, memos y reportes públicos (con enlace a la fuente). El 13F llega con ~45 días de rezago y solo muestra posiciones largas en acciones de EUA: no es el portafolio completo de nadie ni una recomendación.</div>
+
+  <section class="card" id="s-fichas">
+    <h2>1 · Fichas</h2>
+    <div class="tabs" id="tabs"></div>
+    <div id="ficha"></div>
+  </section>
+
+  <section class="card" id="s-13f">
+    <h2>2 · Posiciones 13F (último trimestre reportado)</h2>
+    <div class="scroll"><table class="m" id="t13"></table></div>
+    <div class="note" style="margin-top:6px">Top-10 = peso de las 10 mayores emisoras sobre el valor reportado. Oaktree reporta desde el 3T26 vía Brookfield (su último 13F propio es al 30-jun-2026).</div>
+  </section>
+
+  <section class="card" id="s-coin">
+    <h2>3 · Coincidencias entre inversionistas</h2>
+    <div class="grid2">
+      <div><h3>En sus 10 mayores posiciones</h3><div class="scroll"><table class="m" id="held"></table></div></div>
+      <div><h3>Compras nuevas del trimestre</h3><div class="scroll"><table class="m" id="bought"></table></div></div>
+    </div>
+  </section>
+
+  <section class="card" id="s-prin">
+    <h2>4 · Matriz de principios</h2>
+    <div class="prose" id="prin"></div>
+  </section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let K=null, cur=null;
+const fmt=(v,d=1)=>v==null||isNaN(v)?"—":(+v).toLocaleString("es-MX",{minimumFractionDigits:d,maximumFractionDigits:d});
+const bn=v=>v>=1e9?"USD "+fmt(v/1e9,1)+" bn":"USD "+fmt(v/1e6,0)+" mn";
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+const tc=s=>String(s||"").toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+
+function bars(top){
+  const W=520, rh=20, H=top.length*rh+8, L=190, mx=Math.max(...top.map(p=>p.weight),1);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mayores posiciones 13F">`;
+  top.forEach((p,i)=>{const y=4+i*rh, w=(W-L-60)*p.weight/mx;
+    s+=`<text x="${L-6}" y="${y+13}" font-size="11.5" text-anchor="end" fill="${css("--ink")}">${esc(tc(p.issuer)).slice(0,28)}</text><rect x="${L}" y="${y+3}" width="${w}" height="13" rx="2" fill="${css("--accent")}"/><text x="${L+w+5}" y="${y+13}" font-size="11" fill="${css("--ink-muted")}">${fmt(p.weight)}%</text>`;});
+  return s+"</svg>";
+}
+
+function ficha(slug){
+  cur=slug; const f=K.investors.fichas.find(x=>x.slug===slug);
+  [...$("tabs").children].forEach(b=>b.classList.toggle("on",b.dataset.s===slug));
+  const open=["Filosofía en 5 líneas","Principios accionables"];
+  let h=`<div class="muted" style="margin-bottom:6px">${esc(f.style)}</div>`;
+  if(f.f13){const d=f.f13;
+    h+=`<div class="grid2" style="margin:8px 0"><div><h3>13F al ${d.report_date} · ${d.n} posiciones · ${bn(d.total)}</h3><div class="chart">${bars(d.top)}</div></div><div class="note">`+
+      (d.new.length?`<b>Altas:</b> ${d.new.slice(0,8).map(p=>esc(tc(p.issuer))).join("; ")}<br>`:"")+
+      (d.exited.length?`<b>Salidas:</b> ${d.exited.slice(0,8).map(p=>esc(tc(p.issuer))).join("; ")}<br>`:"")+
+      (d.changed.length?`<b>Cambios &gt;20% en acciones:</b> ${d.changed.slice(0,8).map(c=>esc(tc(c.issuer))+" "+(c.chg_shares>0?"+":"")+fmt(c.chg_shares,0)+"%").join("; ")}`:"")+
+      `<br><br>Comparado contra el 13F al ${d.prev_date}.</div></div>`;}
+  f.sections.forEach(s=>{ if(!s.title){h+=`<div class="prose note">${s.html}</div>`;return;}
+    h+=`<details class="sec" ${open.some(o=>s.title.startsWith(o.split(" ")[0]))?"open":""}><summary>${esc(s.title)}</summary><div class="prose">${s.html}</div></details>`;});
+  $("ficha").innerHTML=h;
+}
+
+function render(){
+  const F=K.investors.fichas;
+  $("tabs").innerHTML=F.map(f=>`<button data-s="${f.slug}">${esc(f.title.split(" /")[0].split(" —")[0])}</button>`).join("");
+  ficha(cur||F[0].slug);
+  $("t13").innerHTML=`<tr><th>Inversionista</th><th>13F al</th><th>Posiciones</th><th>Valor</th><th>Top-10</th><th>Altas</th><th>Salidas</th><th class="l">Mayores 5</th></tr>`+
+    K.investors.tracked.map(d=>`<tr><td>${esc(d.name)}</td><td>${d.report_date}</td><td>${d.n}</td><td>${bn(d.total)}</td><td>${fmt(d.top10,0)}%</td><td>${d.new}</td><td>${d.exited}</td><td class="l">${d.top.map(p=>esc(tc(p.issuer))+" "+fmt(p.weight,0)+"%").join(" · ")}</td></tr>`).join("");
+  $("held").innerHTML=`<tr><th>Emisora</th><th>#</th><th class="l">Quién (peso)</th></tr>`+K.investors.held.map(x=>`<tr><td>${esc(tc(x.issuer))}</td><td>${x.who.length}</td><td class="l">${x.who.map(([n,w])=>`<span class="chip n">${esc(n)} ${fmt(w)}%</span>`).join("")}</td></tr>`).join("");
+  $("bought").innerHTML=`<tr><th>Emisora</th><th>#</th><th class="l">Quién</th></tr>`+(K.investors.bought.map(x=>`<tr><td>${esc(tc(x.issuer))}</td><td>${x.who.length}</td><td class="l">${x.who.map(n=>`<span class="chip ow">${esc(n)}</span>`).join("")}</td></tr>`).join("")||`<tr><td colspan="3">Ninguna</td></tr>`);
+  $("prin").innerHTML=K.principles;
+}
+$("tabs").onclick=e=>{const b=e.target.closest("button"); if(b) ficha(b.dataset.s);};
+function initTheme(){ const t=(()=>{try{return localStorage.getItem("theme");}catch(e){return null;}})(); if(t) document.documentElement.dataset.theme=t;
+  $("themeBtn").onclick=()=>{ const c=document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+    const nx=c==="dark"?"light":"dark"; document.documentElement.dataset.theme=nx; try{localStorage.setItem("theme",nx);}catch(e){} render(); }; }
+initTheme();
+fetch("data/conocimiento.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{K=j; $("gen").textContent="datos al "+j.generated; render();})
+  .catch(e=>{$("gen").textContent="no se pudieron cargar los datos ("+e.message+")";});
+</script>
+</body>
+</html>

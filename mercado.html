@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visión de mercado · Evolve</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="wrap">
+  <button class="btn ghost themebtn" id="themeBtn" title="Cambiar tema">◐</button>
+  <h1>Visión de mercado</h1>
+  <div class="muted">Qué esperan las grandes casas a largo plazo (CMAs) y para 2027 (house views), contra el mercado de hoy · <span id="gen">cargando…</span></div>
+  <nav class="site"><a href="index.html">Simulador</a><a href="mercado.html" class="on">Visión de mercado</a><a href="inversionistas.html">Inversionistas</a></nav>
+  <nav class="toc">
+    <a href="#s-kpi">Resumen</a><a href="#s-cma">1 · Largo plazo (CMAs)</a><a href="#s-tgt">2 · Objetivos 2027</a>
+    <a href="#s-dir">3 · Preferencias</a><a href="#s-score">4 · Scorecard</a><a href="#s-db">5 · Base de llamadas</a><a href="#s-meth">Metodología</a>
+  </nav>
+  <div class="banner" style="margin-top:12px"><b>Uso interno.</b> Son las opiniones publicadas de cada casa, con su fuente y fecha; no son recomendaciones ni pronósticos propios. Los rendimientos esperados no garantizan resultados.</div>
+
+  <section class="card" id="s-kpi"><h2>Resumen</h2><div class="kpis" id="kpis"></div><div class="note" id="kpiNote" style="margin-top:8px"></div></section>
+
+  <section class="card" id="s-cma">
+    <h2>1 · Rendimiento esperado de largo plazo por clase de activo (nominal USD, % anual)</h2>
+    <div class="note">Cada punto es una casa; la barra va del mínimo al máximo y la marca negra es la mediana. Las casas que publican en términos reales (GMO, AQR) se convierten a nominal sumando el breakeven 10Y (conversión propia). Horizontes de 5 a 15 años.</div>
+    <div class="controls" style="margin:10px 0">
+      <div class="ctl"><label>Ordenar por</label><div class="seg" id="cmaSort"><button data-v="def" class="on">Clase</button><button data-v="med">Mediana</button><button data-v="pv">Prima/vol</button><button data-v="spread">Desacuerdo</button></div></div>
+    </div>
+    <div class="legend" id="cmaLegend"></div>
+    <div class="chart" id="cmaChart"></div>
+    <h3>Tabla</h3>
+    <div class="scroll"><table class="m" id="cmaTable"></table></div>
+    <h3>Ediciones y fuentes</h3>
+    <div class="prose" id="cmaHouses"></div>
+  </section>
+
+  <section class="card" id="s-tgt">
+    <h2>2 · Objetivos 2027 de las casas contra el nivel de hoy</h2>
+    <div class="note">Cada tarjeta muestra el rango de objetivos (puntos por casa), la mediana y el nivel actual. "Movimiento implícito" = mediana contra hoy. Para Fed funds se compara además con lo que descuentan los futuros.</div>
+    <div class="tcards" id="tgtCards" style="margin-top:10px"></div>
+  </section>
+
+  <section class="card" id="s-dir">
+    <h2>3 · Preferencias por activo (OW / N / UW)</h2>
+    <div class="note">Última llamada de cada casa por activo. Neto = (OW − UW) ÷ número de casas.</div>
+    <div class="scroll" style="margin-top:8px"><table class="m" id="dirTable"></table></div>
+  </section>
+
+  <section class="card" id="s-score">
+    <h2>4 · Scorecard: ¿quién va acertando?</h2>
+    <div class="note">Cada objetivo numérico contra el mercado: error contra el objetivo y si el mercado se movió en la dirección que implicaba (desde el día de publicación). "Progreso" = movimiento realizado ÷ movimiento implícito. Se califica en definitiva al vencer el horizonte.</div>
+    <div class="filters" style="margin-top:8px"><select id="scVar"></select></div>
+    <div class="scroll"><table class="m" id="scTable"></table></div>
+    <div class="note" id="scSum" style="margin-top:6px"></div>
+  </section>
+
+  <section class="card" id="s-db">
+    <h2>5 · Base de llamadas</h2>
+    <div class="filters"><input type="search" id="q" placeholder="Buscar casa, variable, razón…"><select id="fHouse"></select><select id="fVar"></select></div>
+    <div class="scroll"><table class="m" id="dbTable"></table></div>
+    <div class="note" id="dbCount"></div>
+  </section>
+
+  <section class="card" id="s-meth">
+    <h2>Metodología y fuentes</h2>
+    <ul class="note">
+      <li>Datos generados por Evolve Intel (<span class="mono">src/views.py</span> y <span class="mono">scripts/export_web.py</span>) a partir de <span class="mono">config/cmas.yaml</span> y <span class="mono">knowledge/research/house_views.csv</span>: cada cifra lleva casa, publicación, fecha y enlace.</li>
+      <li>Tipos de fuente: <b>bank</b> = página de la casa; <b>press</b> = prensa; <b>press(snippet)</b> = solo resumen de buscador (menos confiable); <b>press(agregador)</b> = sitio agregador. Las cifras derivadas (p. ej., Fed funds a partir de la trayectoria de alzas) se indican en notas.</li>
+      <li>Niveles de mercado: Yahoo Finance, U.S. Treasury, FRED y Banxico (FIX). Brent/WTI son contratos continuos (pueden tener saltos por roll). Fed funds "futuros" = tasa implícita del contrato + 12.5 bp ≈ techo del rango (aproximación).</li>
+      <li>Research de cliente (PDFs de bancos) no se incluye en esta página.</li>
+    </ul>
+  </section>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const $=id=>document.getElementById(id);
+const HC=["#156082","#E07B39","#0F7A6C","#8E44AD","#C0392B","#B7950B","#5D6D7E","#16A085"];
+let K=null, cmaSort="def";
+const fmt=(v,d=1)=>v==null||isNaN(v)?"—":(+v).toLocaleString("es-MX",{minimumFractionDigits:d,maximumFractionDigits:d});
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function tip(e,html){const t=$("tip");if(!html){t.style.display="none";return;}t.innerHTML=html;t.style.display="block";
+  const x=e.pageX+12,y=e.pageY+12;t.style.left=Math.min(x,document.body.scrollWidth-t.offsetWidth-8)+"px";t.style.top=y+"px";}
+function lvl(v,kind){return v==null?"—":kind==="rate"?fmt(v,2)+"%":Math.abs(v)>=1000?fmt(v,0):fmt(v,2);}
+
+function kpis(){
+  const A=Object.fromEntries(K.cmas.assets.map(a=>[a.key,a])), T=K.targets;
+  const spx=T.find(t=>t.variable==="SPX"), fed=T.filter(t=>t.variable==="FEDFUNDS").sort((a,b)=>a.horizon<b.horizon?1:-1)[0];
+  const ust=T.find(t=>t.variable==="UST10Y"), mxn=T.filter(t=>t.variable==="USDMXN").sort((a,b)=>b.n-a.n)[0];
+  const eq=A.us_large, bd=A.us_agg, cs=A.us_cash;
+  const items=[
+    ["Acciones EUA (CMA mediana)", fmt(eq.median)+"%", `${eq.n} casas · rango ${fmt(eq.min)}–${fmt(eq.max)}%`],
+    ["Prima acciones EUA vs bonos", fmt(eq.median-bd.median)+" pp", `Bonos agregados ${fmt(bd.median)}% · cash ${fmt(cs.median)}%`],
+    ["S&P 500 fin 2027 (mediana)", fmt(spx.median,0), `${spx.n} casas · hoy ${fmt(spx.now[1],0)} (${spx.implied>0?"+":""}${fmt(spx.implied)}%)`],
+    ["Fed (techo) fin 2027", fmt(fed.median,2)+"%", fed.market?`futuros ${fmt(fed.market[1],2)}% (${fed.market[0]})`:""],
+    ["UST 10Y fin 2027", fmt(ust.median,2)+"%", `hoy ${fmt(ust.now[1],2)}% (${fmt(ust.implied,0)} bp)`],
+    ["USD/MXN fin 2027", fmt(mxn.median,2), `hoy ${fmt(mxn.now[1],2)} · ${mxn.n} fuentes`],
+    (()=>{const a=[...K.cmas.assets].filter(a=>a.n>=2).sort((a,b)=>(b.max-b.min)-(a.max-a.min))[0]; return ["Mayor desacuerdo (CMA)", fmt(a.max-a.min)+" pp", `${a.name}: ${fmt(a.min)}–${fmt(a.max)}%`];})(),
+    ["Llamadas registradas", K.views.length, `${new Set(K.views.map(v=>v.house)).size} casas`],
+  ];
+  $("kpis").innerHTML=items.map(([l,v,s])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="note">${s}</div></div>`).join("");
+  $("kpiNote").textContent=`Actualizado ${K.generated}. Breakeven 10Y usado para convertir reales: ${fmt(K.cmas.breakeven[1],2)}% (${K.cmas.breakeven[0]}).`;
+}
+
+function cma(){
+  const houses=Object.keys(K.cmas.houses), col=h=>HC[houses.indexOf(h)%HC.length];
+  $("cmaLegend").innerHTML=houses.map(h=>`<span><i style="background:${col(h)};height:10px;width:10px;border-radius:50%"></i>${esc(h)}</span>`).join("")+`<span><i style="background:${css("--ink")};width:3px;height:12px"></i>Mediana</span>`;
+  let rows=[...K.cmas.assets];
+  const pv=a=>a.prem!=null&&a.vol?a.prem/a.vol:-9;
+  if(cmaSort==="med") rows.sort((a,b)=>b.median-a.median); else if(cmaSort==="pv") rows.sort((a,b)=>pv(b)-pv(a)); else if(cmaSort==="spread") rows.sort((a,b)=>(b.max-b.min)-(a.max-a.min));
+  const W=Math.max(320,$("cmaChart").clientWidth||900), L=Math.min(230,W*0.36), R=16, rh=24, H=rows.length*rh+34;
+  const lo=Math.floor(Math.min(...rows.map(a=>a.min))-0.5), hi=Math.ceil(Math.max(...rows.map(a=>a.max))+0.5);
+  const x=v=>L+(v-lo)/(hi-lo)*(W-L-R);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Rendimientos esperados por clase de activo y casa">`;
+  for(let t=lo;t<=hi;t+=(hi-lo>12?2:1)){s+=`<line x1="${x(t)}" x2="${x(t)}" y1="6" y2="${H-24}" stroke="${css("--grid-line")}" ${t===0?'stroke-width="1.5"':''}/><text x="${x(t)}" y="${H-8}" font-size="11" text-anchor="middle" fill="${css("--ink-muted")}">${t}%</text>`;}
+  rows.forEach((a,i)=>{const y=14+i*rh;
+    s+=`<text x="${L-8}" y="${y+4}" font-size="12" text-anchor="end" fill="${css("--ink")}">${esc(a.name)}${a.n<2?" ·":""}</text>`;
+    s+=`<line x1="${x(a.min)}" x2="${x(a.max)}" y1="${y}" y2="${y}" stroke="${css("--band2")}" stroke-width="8" stroke-linecap="round"/>`;
+    Object.entries(a.houses).forEach(([h,v])=>{s+=`<circle cx="${x(v)}" cy="${y}" r="5" fill="${col(h)}" stroke="${css("--card")}" stroke-width="1.5" data-t="${esc(h)}: ${fmt(v)}%${a.converted.includes(h)?" (real→nominal)":""}"/>`;});
+    s+=`<line x1="${x(a.median)}" x2="${x(a.median)}" y1="${y-8}" y2="${y+8}" stroke="${css("--ink")}" stroke-width="2.5" data-t="Mediana ${fmt(a.median)}% · ${a.n} casas"/>`;
+    s+=`<rect x="0" y="${y-rh/2}" width="${W}" height="${rh}" fill="transparent" data-row="${i}"/>`;
+  });
+  s+="</svg>"; $("cmaChart").innerHTML=s;
+  $("cmaChart").querySelectorAll("[data-t]").forEach(el=>{el.onmousemove=e=>tip(e,el.dataset.t);el.onmouseleave=()=>tip(e,null);});
+  $("cmaChart").querySelectorAll("[data-row]").forEach(el=>{const a=rows[+el.dataset.row];
+    el.onmousemove=e=>tip(e,`<b>${esc(a.name)}</b><br>Mediana ${fmt(a.median)}% · rango ${fmt(a.min)}–${fmt(a.max)}%<br>`+Object.entries(a.houses).map(([h,v])=>`${esc(h)}: ${fmt(v)}%`).join("<br>")+(a.vol?`<br>Vol mediana ${fmt(a.vol)}%`:""));
+    el.onmouseleave=e=>tip(e,null);});
+  // tabla
+  let t=`<tr><th>Clase de activo</th>${houses.map(h=>`<th>${esc(h)}</th>`).join("")}<th>Mediana</th><th>Rango</th><th>Vol</th><th>Prima vs cash</th><th>Prima/vol</th></tr>`;
+  rows.forEach(a=>{t+=`<tr><td>${esc(a.name)}</td>${houses.map(h=>`<td>${a.houses[h]==null?"—":fmt(a.houses[h])+(a.converted.includes(h)?"*":"")}</td>`).join("")}<td><b>${fmt(a.median)}</b></td><td>${fmt(a.min)}–${fmt(a.max)}</td><td>${a.vol==null?"—":fmt(a.vol)}</td><td>${a.prem==null?"—":(a.prem>0?"+":"")+fmt(a.prem)}</td><td>${a.prem==null||!a.vol?"—":fmt(a.prem/a.vol,2)}</td></tr>`;});
+  $("cmaTable").innerHTML=t;
+  $("cmaHouses").innerHTML="<ul>"+Object.entries(K.cmas.houses).map(([h,m])=>`<li><b>${esc(h)}</b>: ${esc(m.edition)} — datos al ${esc(m.as_of)}; horizonte ${esc(m.horizon)}; ${esc(m.basis)}, ${esc(m.compounding)}. <a target="_blank" rel="noopener" href="${esc(m.url)}">Fuente</a>${m.note?`<br><span class="muted">${esc(m.note)}</span>`:""}</li>`).join("")+"</ul><p class='muted'>* Publicado en términos reales; convertido a nominal (conversión propia).</p>";
+}
+
+function targets(){
+  const cards=[...K.targets].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name));
+  $("tgtCards").innerHTML=cards.map((t,i)=>{
+    const vals=Object.values(t.houses), now=t.now?t.now[1]:null, mk=t.market?t.market[1]:null;
+    const pts=[...vals,now,mk].filter(v=>v!=null); let lo=Math.min(...pts), hi=Math.max(...pts); const pad=(hi-lo||Math.abs(hi)*0.05||1)*0.12; lo-=pad; hi+=pad;
+    const W=320,H=58,x=v=>12+(v-lo)/(hi-lo)*(W-24);
+    let s=`<svg viewBox="0 0 ${W} ${H}"><line x1="${x(t.min)}" x2="${x(t.max)}" y1="26" y2="26" stroke="${css("--band2")}" stroke-width="8" stroke-linecap="round"/>`;
+    Object.entries(t.houses).forEach(([h,v])=>{s+=`<circle cx="${x(v)}" cy="26" r="5" fill="${css("--accent")}" stroke="${css("--card")}" stroke-width="1.5" data-t="${esc(h)}: ${lvl(v,t.kind)}"/>`;});
+    s+=`<line x1="${x(t.median)}" x2="${x(t.median)}" y1="16" y2="36" stroke="${css("--ink")}" stroke-width="2.5" data-t="Mediana ${lvl(t.median,t.kind)}"/>`;
+    if(now!=null) s+=`<path d="M${x(now)} 15 l-5 -9 h10z" fill="${css("--s2")}" data-t="Hoy ${lvl(now,t.kind)} (${t.now[0]})"/><text x="${x(now)}" y="50" font-size="10" text-anchor="middle" fill="${css("--s2")}">hoy</text>`;
+    if(mk!=null) s+=`<path d="M${x(mk)} 15 l-5 -9 h10z" fill="${css("--s3")}" data-t="Futuros ${lvl(mk,"rate")} (${t.market[0]})"/><text x="${x(mk)}" y="50" font-size="10" text-anchor="middle" fill="${css("--s3")}">futuros</text>`;
+    s+="</svg>";
+    const imp=t.implied==null?"—":t.kind==="rate"?(t.implied>0?"+":"")+fmt(t.implied,0)+" bp":(t.implied>0?"+":"")+fmt(t.implied)+"%";
+    const hs=Object.entries(t.houses).sort((a,b)=>a[1]-b[1]).map(([h,v])=>`${esc(h)} ${lvl(v,t.kind)}`).join(" · ");
+    return `<div class="tcard"><h3>${esc(t.name)} <span class="muted" style="font-weight:400">· ${esc(t.horizon)}</span></h3>
+      <div class="note">Mediana <b>${lvl(t.median,t.kind)}</b> (${t.n} casas) · hoy ${now==null?"—":lvl(now,t.kind)} · implícito <b>${imp}</b>${mk!=null?` · futuros ${lvl(mk,"rate")}`:""}</div>
+      <div class="chart">${s}</div><div class="note">${hs}</div></div>`;}).join("");
+  $("tgtCards").querySelectorAll("[data-t]").forEach(el=>{el.onmousemove=e=>tip(e,el.dataset.t);el.onmouseleave=e=>tip(e,null);});
+}
+
+function dirs(){
+  const ch=(arr,c)=>arr.map(h=>`<span class="chip ${c}">${esc(h)}</span>`).join("")||"—";
+  $("dirTable").innerHTML=`<tr><th>Activo</th><th>Casas</th><th class="l">Sobreponderar</th><th class="l">Neutral</th><th class="l">Subponderar</th><th>Neto</th></tr>`+
+    K.directions.map(d=>`<tr><td>${esc(d.asset)}${d.split?' <span class="chip uw">dividido</span>':""}</td><td>${d.n}</td><td class="l">${ch(d.OW,"ow")}</td><td class="l">${ch(d.N,"n")}</td><td class="l">${ch(d.UW,"uw")}</td><td class="${d.net>0?"pos":d.net<0?"neg":""}">${d.net>0?"+":""}${fmt(d.net,2)}</td></tr>`).join("");
+}
+
+function score(){
+  const vars=[...new Set(K.scorecard.map(s=>s.name))].sort();
+  if(!$("scVar").options.length) $("scVar").innerHTML=`<option value="">Todas las variables</option>`+vars.map(v=>`<option>${esc(v)}</option>`).join("");
+  const f=$("scVar").value, rows=K.scorecard.filter(s=>!f||s.name===f).sort((a,b)=>a.name.localeCompare(b.name)||a.house.localeCompare(b.house));
+  const kind=s=>s.error_unit==="bp"?"rate":"price";
+  $("scTable").innerHTML=`<tr><th>Casa</th><th>Variable</th><th>Objetivo</th><th>Horizonte</th><th>Al publicar</th><th>Hoy / al vencer</th><th>Error vs objetivo</th><th>Dirección</th><th>Progreso</th><th>Estado</th></tr>`+
+    rows.map(s=>`<tr><td>${esc(s.house)}</td><td>${esc(s.name)}</td><td>${lvl(s.target,kind(s))}</td><td>${esc(s.horizon)}</td><td>${lvl(s.start[1],kind(s))} <span class="muted">${s.start[0]}</span></td><td>${lvl(s.ref[1],kind(s))} <span class="muted">${s.ref[0]}</span></td><td>${(s.error>0?"+":"")+fmt(s.error)} ${s.error_unit}</td><td>${s.direction_ok==null?"—":s.direction_ok?'<span class="pos">✓</span>':'<span class="neg">✗</span>'}</td><td>${s.progress==null?"—":s.progress+"%"}</td><td>${esc(s.status)}</td></tr>`).join("");
+  const dd=rows.filter(s=>s.direction_ok!=null), ok=dd.filter(s=>s.direction_ok).length;
+  $("scSum").textContent=`${rows.length} objetivos; dirección correcta hasta hoy en ${ok} de ${dd.length} con movimiento. Ningún horizonte ha vencido todavía: esto es seguimiento, no calificación final.`;
+}
+
+function db(){
+  if(!$("fHouse").options.length){
+    $("fHouse").innerHTML=`<option value="">Todas las casas</option>`+[...new Set(K.views.map(v=>v.house))].sort().map(h=>`<option>${esc(h)}</option>`).join("");
+    $("fVar").innerHTML=`<option value="">Todas las variables</option>`+[...new Set(K.views.map(v=>v.variable))].sort().map(h=>`<option>${esc(h)}</option>`).join("");
+  }
+  const q=$("q").value.toLowerCase(), fh=$("fHouse").value, fv=$("fVar").value;
+  const rows=K.views.filter(v=>(!fh||v.house===fh)&&(!fv||v.variable===fv)&&(!q||JSON.stringify(v).toLowerCase().includes(q))).sort((a,b)=>b.pub_date.localeCompare(a.pub_date));
+  $("dbTable").innerHTML=`<tr><th>Fecha</th><th>Casa</th><th class="l">Publicación</th><th>Variable</th><th>Llamada</th><th>Horizonte</th><th class="l">Razón</th><th>Fuente</th></tr>`+
+    rows.map(v=>`<tr><td>${esc(v.pub_date)}</td><td>${esc(v.house)}</td><td class="l">${esc(v.publication)}</td><td>${esc(v.variable)}</td><td>${v.call==="target"?`<b>${esc(v.value)}</b> ${esc(v.unit)}`:`<span class="chip ${v.call==="OW"?"ow":v.call==="UW"?"uw":"n"}">${esc(v.call)}</span>`}</td><td>${esc(v.horizon)}</td><td class="l">${esc(v.rationale)}${v.notes?`<br><span class="muted">${esc(v.notes)}</span>`:""}</td><td><a target="_blank" rel="noopener" href="${esc(v.source_url)}">${esc(v.source_type)}</a></td></tr>`).join("");
+  $("dbCount").textContent=`${rows.length} de ${K.views.length} llamadas.`;
+}
+
+function render(){ kpis(); cma(); targets(); dirs(); score(); db(); }
+function initTheme(){ const t=(()=>{try{return localStorage.getItem("theme");}catch(e){return null;}})(); if(t) document.documentElement.dataset.theme=t;
+  $("themeBtn").onclick=()=>{ const cur=document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+    const nx=cur==="dark"?"light":"dark"; document.documentElement.dataset.theme=nx; try{localStorage.setItem("theme",nx);}catch(e){} render(); }; }
+$("cmaSort").onclick=e=>{const b=e.target.closest("button"); if(!b) return; cmaSort=b.dataset.v; [...$("cmaSort").children].forEach(x=>x.classList.toggle("on",x===b)); cma();};
+$("scVar").onchange=score; ["q","fHouse","fVar"].forEach(id=>$(id).addEventListener("input",db));
+let rt; addEventListener("resize",()=>{clearTimeout(rt); rt=setTimeout(()=>K&&cma(),150);});
+initTheme();
+fetch("data/conocimiento.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{K=j; $("gen").textContent="datos al "+j.generated; render();})
+  .catch(e=>{$("gen").textContent="no se pudieron cargar los datos ("+e.message+")";});
+</script>
+</body>
+</html>

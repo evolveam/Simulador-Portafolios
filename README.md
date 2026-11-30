@@ -26,3 +26,13 @@ python -m http.server 8766         # abrir http://localhost:8766 (con doble clic
 ```
 
 Uso interno. Las simulaciones no son rendimientos oficiales de los fondos ni una garantía de resultados.
+
+## Visión de mercado e Inversionistas (dic-2026)
+- `mercado.html`: CMAs de largo plazo de 6 casas (consenso, rango, prima vs cash), objetivos 2027 de los bancos contra el
+  mercado, preferencias OW/N/UW, scorecard y base de llamadas con fuente.
+- `inversionistas.html`: fichas de Buffett/Abel, Marks, Dalio, Grantham y Ackman (fuentes primarias), posiciones 13F de 9
+  inversionistas, coincidencias y matriz de principios.
+- Monte Carlo del simulador: método "Paramétrico con CMAs de las casas".
+- Datos: `data/conocimiento.json`, generado por Evolve Intel (`scripts/export_web.py`) a partir de `config/cmas.yaml`,
+  `knowledge/research/house_views.csv`, `knowledge/inversionistas/` y la base de 13F. No lo actualiza GitHub Actions: se
+  regenera cuando se corre el research semanal.

@@ -79,6 +79,9 @@ nav.toc a{font-size:12.5px;color:var(--accent);text-decoration:none;border:1px s
 .kpi .v{font-family:"IBM Plex Mono",monospace;font-size:20px;font-weight:500}
 .kpi .l{font-size:11px;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.03em}
 .themebtn{float:right}
+nav.site{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+nav.site a{font-size:13px;text-decoration:none;color:var(--accent);padding:5px 12px;border-radius:7px;border:1px solid var(--grid-line)}
+nav.site a.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -86,6 +89,7 @@ nav.toc a{font-size:12.5px;color:var(--accent);text-decoration:none;border:1px s
   <button class="btn ghost themebtn" id="themeBtn" title="Cambiar tema">◐</button>
   <h1>Simulador de Portafolios Evolve</h1>
   <div class="muted">Backtest, riesgo, escenarios de estrés y Monte Carlo · <span id="lastData">cargando datos…</span></div>
+  <nav class="site"><a href="index.html" class="on">Simulador</a><a href="mercado.html">Visión de mercado</a><a href="inversionistas.html">Inversionistas</a></nav>
   <nav class="toc">
     <a href="#s-build">1 · Portafolios</a><a href="#s-bt">2 · Backtest</a><a href="#s-risk">3 · Riesgo</a>
     <a href="#s-stress">4 · Estrés</a><a href="#s-mc">5 · Monte Carlo</a><a href="#s-meth">Metodología</a>
@@ -161,7 +165,7 @@ nav.toc a{font-size:12.5px;color:var(--accent);text-decoration:none;border:1px s
     <h2>5 · Monte Carlo: ¿qué podría pasar?</h2>
     <div class="controls">
       <div class="ctl"><label>Portafolio</label><select id="mcSlot"></select></div>
-      <div class="ctl"><label>Método</label><select id="mcMethod"><option value="boot">Bootstrap histórico (bloques de 3 meses)</option><option value="param">Paramétrico (lognormal)</option></select></div>
+      <div class="ctl"><label>Método</label><select id="mcMethod"><option value="boot">Bootstrap histórico (bloques de 3 meses)</option><option value="param">Paramétrico (lognormal)</option><option value="cma">Paramétrico con CMAs de las casas</option></select></div>
       <div class="ctl"><label>Horizonte (años)</label><input type="number" id="mcYears" value="10" min="1" max="30"></div>
       <div class="ctl"><label>Monto inicial</label><input type="number" id="mcInit" value="1000000" step="100000" style="width:110px"></div>
       <div class="ctl"><label>Aportación mensual (− = retiro)</label><input type="number" id="mcFlow" value="0" step="5000" style="width:100px"></div>
@@ -170,8 +174,10 @@ nav.toc a{font-size:12.5px;color:var(--accent);text-decoration:none;border:1px s
     <div class="controls" id="paramBox" style="margin-top:8px;display:none">
       <div class="ctl"><label>Rendimiento esperado (% anual)</label><input type="number" id="mcMu" step="0.25"></div>
       <div class="ctl"><label>Volatilidad (% anual)</label><input type="number" id="mcSig" step="0.25"></div>
-      <div class="note" style="align-self:center">Por omisión, los del portafolio en toda la muestra desde 2021. Puedes poner supuestos de mercado de largo plazo (p. ej. los LTCMA de un banco).</div>
+      <div class="ctl" id="mcHouseBox" style="display:none"><label>Casa (CMAs)</label><select id="mcHouse"><option value="">Mediana de las casas</option></select></div>
+      <div class="note" style="align-self:center" id="paramHint">Por omisión, los del portafolio en toda la muestra desde 2021. Puedes poner supuestos de mercado de largo plazo (p. ej. los LTCMA de un banco).</div>
     </div>
+    <div class="scroll" id="mcCmaBox" style="display:none;margin-top:8px"><table class="m" id="tbCma"></table></div>
     <div style="margin-top:10px"><button class="btn" id="mcRun">Simular 5,000 trayectorias</button></div>
     <div class="kpis" style="margin-top:12px" id="mcKpis"></div>
     <div class="chart" id="chMc" style="margin-top:10px"></div>
@@ -190,7 +196,7 @@ nav.toc a{font-size:12.5px;color:var(--accent);text-decoration:none;border:1px s
       <li><b>Rebalanceo:</b> al primer día hábil de cada mes, trimestre o año; sin costos de transacción ni impuestos.</li>
       <li><b>INFR → IGF:</b> Yahoo Finance ya no publica precios de INFR (ClearBridge Sustainable Infrastructure), y en el repo original su serie era plana, lo que le quitaba volatilidad a Core y Custom. Aquí se usa IGF (iShares Global Infrastructure) como proxy con el mismo peso.</li>
       <li><b>Proxies:</b> BKLN (préstamos apalancados, tasa flotante) es una referencia de mercado para crédito senior. No replica a Monroe ni a otros vehículos privados. BIL ≈ T-Bills (efectivo en USD).</li>
-      <li><b>Monte Carlo:</b> el bootstrap remuestrea bloques de 3 meses de rendimientos mensuales del propio portafolio en toda la muestra (desde ago-2021, incluye el bear market de 2022). Una muestra corta (2021–2026) hereda sus sesgos. El método paramétrico usa una normal con la media y la volatilidad que indiques. Ninguno es un pronóstico.</li>
+      <li><b>Monte Carlo:</b> el bootstrap remuestrea bloques de 3 meses de rendimientos mensuales del propio portafolio en toda la muestra (desde ago-2021, incluye el bear market de 2022). Una muestra corta (2021–2026) hereda sus sesgos. El método paramétrico usa una normal con la media y la volatilidad que indiques. El método <b>con CMAs</b> toma el rendimiento esperado de largo plazo de las casas (JPM, BlackRock, Vanguard, GMO, AQR, Research Affiliates; mediana o una casa) para la clase de activo de cada instrumento, lo pondera y lo pasa a media aritmética; la volatilidad es la histórica del portafolio. Las equivalencias instrumento → clase son aproximadas (p. ej., VGT o una acción individual = acciones EUA large cap; CAPVX = private equity, solo 2 casas). Ninguno es un pronóstico. Detalle en <a href="mercado.html#s-cma">Visión de mercado</a>.</li>
       <li><b>Portafolios base:</b> Core, Custom, “Todo Equities” Core y Evolve tienen los pesos del repo Core-Custom-Portfolios (sep-2026). Los marcados “ilustrativo” son ejemplos para análisis.</li>
     </ul>
   </section>
@@ -469,11 +475,40 @@ function prefillMc(){ const k=+$("mcSlot").value||0;
   const mu=Math.pow(1+mean(mo),12)-1, sig=std(mo)*Math.sqrt(12);
   if(!$("mcMu").dataset.touched) $("mcMu").value=(mu*100).toFixed(2); if(!$("mcSig").dataset.touched) $("mcSig").value=(sig*100).toFixed(2); }
 ["mcMu","mcSig"].forEach(id=>$(id).addEventListener("input",()=>$(id).dataset.touched=1));
-$("mcMethod").onchange=()=>{$("paramBox").style.display=$("mcMethod").value==="param"?"flex":"none";};
-$("mcSlot").onchange=()=>{$("mcMu").dataset.touched="";$("mcSig").dataset.touched="";prefillMc();};
+// ---- Supuestos de las casas (CMAs, data/conocimiento.json; ver mercado.html) ----
+let KN=null;
+const ACWI_MIX=[["us_large",.6],["dev_ex_us",.3],["em_equity",.1]]; // aproximación propia
+function cmaAssumption(k){
+  const w=normWeights(S.slots[k].w), A=Object.fromEntries(KN.cmas.assets.map(a=>[a.key,a])), house=$("mcHouse").value;
+  const pick=key=>{const a=A[key]; if(!a) return null; if(house&&a.houses[house]!=null) return {g:a.houses[house],src:house,vol:a.vol};
+    return {g:a.median,src:house?`mediana (sin dato de ${house})`:`mediana de ${a.n}`,vol:a.vol};};
+  let ar=0, used=0; const rows=[], miss=[];
+  for(const t in w){ const parts=t==="ACWI"?ACWI_MIX:[[KN.cma_map[t],1]]; let g=0, a=0, ok=true, srcs=[];
+    for(const [key,f] of parts){ const r=key&&pick(key); if(!r){ok=false;break;} const v=(r.vol||0)/100; g+=f*r.g; a+=f*(r.g/100+v*v/2); srcs.push(r.src); }
+    if(!ok){ miss.push(t); continue; }
+    ar+=w[t]*a; used+=w[t]; rows.push({t,w:w[t],cls:t==="ACWI"?"Mezcla ACWI (60/30/10)":(A[KN.cma_map[t]]||{}).name,g,src:[...new Set(srcs)].join(", ")}); }
+  const mo=mcMonthly(k), sig=std(mo)*Math.sqrt(12);
+  return {mu:used?ar/used:0, sig, rows, miss, used};
+}
+function showCma(k){
+  const c=cmaAssumption(k);
+  $("mcMu").value=(c.mu*100).toFixed(2); $("mcSig").value=(c.sig*100).toFixed(2);
+  $("tbCma").innerHTML=`<tr><th>Instrumento</th><th>Peso</th><th>Clase de activo (CMA)</th><th>Rend. esperado (geom.)</th><th>Fuente</th></tr>`+
+    c.rows.map(r=>`<tr><td>${esc(r.t)}</td><td class="mono">${fmtPct(r.w,1)}</td><td>${esc(r.cls||"")}</td><td class="mono">${r.g.toFixed(1)}%</td><td class="muted" style="text-align:left">${esc(r.src)}</td></tr>`).join("")+
+    (c.miss.length?`<tr><td colspan="5" class="neg" style="text-align:left">Sin CMA: ${c.miss.join(", ")} (excluidos y pesos renormalizados)</td></tr>`:"");
+  return c;
+}
+$("mcMethod").onchange=()=>{ const m=$("mcMethod").value; $("paramBox").style.display=m==="boot"?"none":"flex";
+  $("mcHouseBox").style.display=m==="cma"?"block":"none"; $("mcCmaBox").style.display=m==="cma"?"block":"none";
+  ["mcMu","mcSig"].forEach(id=>$(id).disabled=m==="cma");
+  $("paramHint").innerHTML=m==="cma"?`μ = rendimiento esperado de largo plazo (mediana de las casas o la casa elegida) de cada instrumento, ponderado y pasado a media aritmética (+σ²/2). σ = volatilidad histórica del portafolio. Supuestos en USD: en la vista MXN no incluyen expectativa cambiaria. <a href="mercado.html#s-cma">Ver CMAs</a>`:"Por omisión, los del portafolio en toda la muestra desde 2021. Puedes poner supuestos de mercado de largo plazo (p. ej. los LTCMA de un banco).";
+  if(m==="cma") showCma(+$("mcSlot").value||0); else { $("mcMu").dataset.touched=""; $("mcSig").dataset.touched=""; prefillMc(); } };
+$("mcHouse").onchange=()=>{ if($("mcMethod").value==="cma") showCma(+$("mcSlot").value||0); };
+$("mcSlot").onchange=()=>{$("mcMu").dataset.touched="";$("mcSig").dataset.touched=""; if($("mcMethod").value==="cma") showCma(+$("mcSlot").value||0); else prefillMc();};
 let _mcKey=null;
 function runMc(auto){
-  const key=JSON.stringify([+$("mcSlot").value||0,S.slots[+$("mcSlot").value||0].w,S.ccy,S.reb,$("mcMethod").value,$("mcMu").value,$("mcSig").value,$("mcYears").value,$("mcInit").value,$("mcFlow").value,$("mcGoal").value]);
+  let cmaInfo=null; if($("mcMethod").value==="cma"){ if(!KN){ $("mcNote").textContent="No se cargaron los supuestos de las casas (data/conocimiento.json)."; return; } cmaInfo=showCma(+$("mcSlot").value||0); }
+  const key=JSON.stringify([+$("mcSlot").value||0,S.slots[+$("mcSlot").value||0].w,S.ccy,S.reb,$("mcMethod").value,$("mcHouse").value,$("mcMu").value,$("mcSig").value,$("mcYears").value,$("mcInit").value,$("mcFlow").value,$("mcGoal").value]);
   if(auto && key===_mcKey) return; _mcKey=key;
   const k=+$("mcSlot").value||0, s=S.slots[k], yrs=Math.max(1,Math.min(30,+$("mcYears").value||10)), T=yrs*12, N=5000;
   const init=+$("mcInit").value||0, flow=+$("mcFlow").value||0, goal=+$("mcGoal").value||0, method=$("mcMethod").value;
@@ -510,7 +545,7 @@ function runMc(auto){
   const yrsShow=[1,3,5,10,15,20,30].filter(y=>y<=yrs); if(!yrsShow.includes(yrs)) yrsShow.push(yrs);
   $("tbMc").innerHTML=`<tr><th>Año</th><th>P5</th><th>P25</th><th>Mediana</th><th>P75</th><th>P95</th><th>Aportado</th></tr>`+
     yrsShow.map(y=>`<tr><td>${y}</td>${Q.map(q=>`<td class="mono">${fmtMoney(q[y*12])}</td>`).join("")}<td class="mono muted">${fmtMoney(contrib[y*12])}</td></tr>`).join("");
-  $("mcNote").innerHTML=`${s.id} · ${esc(s.preset)} · ${method==="boot"?`bootstrap de ${mo.length} meses de toda la muestra (${D.dates[0]} a ${D.dates[D.dates.length-1]}), independiente del periodo elegido arriba`:`lognormal con media aritmética μ = ${fmtPct(mu)} y σ = ${fmtPct(sig)} anuales`} · moneda ${S.ccy} · ${N.toLocaleString("es-MX")} trayectorias, semilla fija · montos nominales, sin impuestos ni comisiones.`;
+  $("mcNote").innerHTML=`${s.id} · ${esc(s.preset)} · ${method==="boot"?`bootstrap de ${mo.length} meses de toda la muestra (${D.dates[0]} a ${D.dates[D.dates.length-1]}), independiente del periodo elegido arriba`:`lognormal con media aritmética μ = ${fmtPct(mu)} y σ = ${fmtPct(sig)} anuales${method==="cma"?` (μ de CMAs: ${$("mcHouse").value?esc($("mcHouse").value):"mediana de las casas"}, datos al ${esc(KN.generated)}; σ histórica del portafolio${S.ccy==="MXN"?"; supuestos en USD sin expectativa cambiaria":""})`:""}`} · moneda ${S.ccy} · ${N.toLocaleString("es-MX")} trayectorias, semilla fija · montos nominales, sin impuestos ni comisiones.`;
 }
 $("mcRun").onclick=()=>runMc(false);
 
@@ -553,7 +588,9 @@ async function main(){
   $("riskFreq").onchange=renderRisk;
   seg("segPeriod",PERIODS,"period"); seg("segCcy",[["USD","USD"],["MXN","MXN"]],"ccy",()=>{$("rf").value=S.rf[S.ccy];}); seg("segReb",REBS,"reb");
   renderSlots(); update(); runMc();
-  window.addEventListener("resize",()=>{});
+  try{ KN=await (await fetch("data/conocimiento.json",{cache:"no-store"})).json();
+    $("mcHouse").innerHTML+=Object.keys(KN.cmas.houses).map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join(""); }
+  catch(e){ KN=null; const o=[...$("mcMethod").options].find(x=>x.value==="cma"); if(o){o.disabled=true; o.textContent+=" (sin datos)";} }
 }
 main().catch(e=>{ $("lastData").textContent="Error al cargar datos: "+e.message; console.error(e); });
 </script>
