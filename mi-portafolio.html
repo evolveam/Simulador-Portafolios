@@ -22,8 +22,24 @@ tr.sel td{background:var(--corr-mid)}
   <h1>Mi portafolio</h1>
   <div class="muted">Portafolio de práctica que vamos optimizando y evaluando · <span id="gen">cargando…</span></div>
   <nav class="site"><a href="index.html">Simulador</a><a href="mercado.html">Visión de mercado</a><a href="inversionistas.html">Inversionistas</a><a href="mi-portafolio.html" class="on">Mi portafolio</a></nav>
-  <nav class="toc"><a href="#s-ver">Composición</a><a href="#s-trk">Seguimiento</a><a href="#s-peer">Comparativo vs peers</a><a href="#s-ips">1 · IPS</a><a href="#s-cand">2 · Candidatos</a><a href="#s-bt">3 · Historia</a><a href="#s-sup">4 · Supuestos</a><a href="#s-proc">Cómo avanzamos</a></nav>
+  <nav class="toc"><a href="#s-ver">Composición</a><a href="#s-trk">Seguimiento</a><a href="#s-ideas">Ideas de los outlooks</a><a href="#s-sen">Señales de inversionistas</a><a href="#s-peer">Comparativo vs peers</a><a href="#s-ips">1 · IPS</a><a href="#s-cand">2 · Candidatos</a><a href="#s-bt">3 · Historia</a><a href="#s-sup">4 · Supuestos</a><a href="#s-proc">Cómo avanzamos</a></nav>
   <div class="banner" style="margin-top:12px"><b>Uso interno · portafolio de práctica.</b> No es dinero real ni una recomendación. Los rendimientos esperados vienen de las CMAs de las casas y la historia (desde 2021) es corta; ninguno es un pronóstico.</div>
+
+  <section class="card" id="s-ideas">
+    <h2>Ideas de los outlooks para mis posiciones</h2>
+    <div class="note">Qué dicen las casas (research público: GS, UBS, MS, BlackRock, Barclays y otros) de cada parte de mi portafolio. Última llamada de cada casa. Detalle y fuentes en <a href="mercado.html#s-db">la base de llamadas</a>.</div>
+    <div class="scroll" style="margin-top:8px"><table class="m" id="tIdeas"></table></div>
+    <h3 style="margin-top:14px">Variante con Morgan Stanley + BlackRock (propuesta, no vigente)</h3>
+    <div class="note" id="varWhy"></div>
+    <div class="scroll" style="margin-top:6px"><table class="m" id="tVar"></table></div>
+  </section>
+
+  <section class="card" id="s-sen">
+    <h2>Señales de los inversionistas sobre mis posiciones</h2>
+    <div class="note">Movimientos de Buffett, Marks, Dalio, Grantham, Ackman, Druckenmiller, Tepper, Klarman y Loeb (13F, 13D/G, Form 4) que tocan mis posiciones o las mayores emisoras de mi S&amp;P 500. Se revisa a diario en la SEC. <b>Es una señal para revisar, no una orden</b>: el 13F llega con ~45 días de rezago. Radar completo en <a href="inversionistas.html#s-radar">Inversionistas</a>.</div>
+    <div class="scroll" style="margin-top:8px"><table class="m" id="tSen"></table></div>
+    <div class="note" id="senNote" style="margin-top:6px"></div>
+  </section>
 
   <section class="card" id="s-trk">
     <h2>Seguimiento: <span id="trkTitle">mi portafolio</span></h2>
@@ -245,13 +261,43 @@ function peers(){
     L.map((c,i)=>`<tr${c.own?' class="sel"':""}><td class="l"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${col(i)};margin-right:6px"></i>${c.own?"<b>":""}${esc(c.label)}${c.own?"</b>":""}</td><td><b>${fmt(c.exp_geom,1)}%</b></td><td>${fmt(c.exp_esceptico,1)}%</td><td>${fmt(c.hist.cagr,1)}%</td><td>${fmt(c.hist.vol,1)}%</td><td class="neg">${fmt(c.hist.maxdd,1)}%</td><td class="${c.hist.y2022<0?"neg":"pos"}">${pct(c.hist.y2022)}</td><td>${pct(c.hist.worst12)}</td><td>${fmt(c.illiquid,0)}%</td></tr>`).join("");
   $("peerNote").textContent="Los modelos de Evolve (Core, Custom) se evalúan con rebalanceo mensual; en su repo original son buy-and-hold. Las CMAs de sectores e instrumentos individuales (VGT, XLV, MRVL…) se aproximan con acciones EUA large cap. CAPVX se valúa por NAV (suavizado): su riesgo histórico está subestimado.";
 }
-function render(){ track(); peers(); ips(); cands(); detail(); bt(); sup(); ver(); }
+
+// ---------------- Ideas de outlooks, variante y señales ----------------
+let RAD=null;
+const chipL=(arr,c)=>arr.map(h=>`<span class="chip ${c}">${esc(h)}</span>`).join("");
+function ideas(){
+  const v=(PF.versions||[]).slice(-1)[0]; if(!v||!PF.outlook_map){ $("s-ideas").style.display="none"; return; }
+  const var_=PF.growth&&PF.growth.candidates.find(c=>c.id==="g_variante");
+  const ticks=[...new Set([...Object.keys(v.pesos),...(var_?Object.keys(var_.weights):[])])];
+  $("tIdeas").innerHTML=`<tr><th class="l">Posición</th><th>Mi peso</th><th class="l">Sobreponderan</th><th class="l">Neutral</th><th class="l">Subponderan</th></tr>`+
+    ticks.map(t=>{ const D=PF.outlook_map[t]||[]; const ow=[...new Set(D.flatMap(d=>d.OW))], n=[...new Set(D.flatMap(d=>d.N))], uw=[...new Set(D.flatMap(d=>d.UW))];
+      return `<tr><td class="l"><b>${esc(t)}</b> · ${esc(fullName(t))}${D.length?`<br><span class="muted">${D.map(d=>esc(d.asset)).join(", ")}</span>`:""}</td><td>${v.pesos[t]!=null?fmt(+v.pesos[t])+"%":"—"}</td><td class="l">${chipL(ow,"ow")||"—"}</td><td class="l">${chipL(n,"n")||"—"}</td><td class="l">${chipL(uw,"uw")||"—"}</td></tr>`;}).join("");
+  if(!var_){ $("tVar").innerHTML=""; return; }
+  $("varWhy").textContent=var_.why;
+  const cur=PF.growth.candidates.find(c=>c.id==="g_propuesta");
+  $("tVar").innerHTML=`<tr><th class="l">Instrumento</th><th>Mi portafolio</th><th>Variante</th><th>Cambio</th></tr>`+
+    ticks.sort((a,b)=>((var_.weights[b]||0)-(var_.weights[a]||0))).map(t=>{const a=+(v.pesos[t]||0), b=var_.weights[t]||0, d=b-a;
+      return `<tr><td class="l"><b>${esc(t)}</b> · ${esc(fullName(t))}</td><td>${fmt(a)}%</td><td>${fmt(b)}%</td><td class="${d>0.05?"pos":d<-0.05?"neg":""}">${(d>0?"+":"")+fmt(d)} pp</td></tr>`;}).join("")+
+    `<tr class="sel"><td class="l"><b>Esperado (base / escéptico)</b></td><td>${fmt(cur.exp_geom,1)}% / ${fmt(cur.exp_esceptico,1)}%</td><td>${fmt(var_.exp_geom,1)}% / ${fmt(var_.exp_esceptico,1)}%</td><td></td></tr>`+
+    `<tr class="sel"><td class="l"><b>Historia: CAGR · peor caída · 2022</b></td><td>${fmt(cur.hist.cagr,1)}% · ${fmt(cur.hist.maxdd,1)}% · ${pct(cur.hist.y2022)}</td><td>${fmt(var_.hist.cagr,1)}% · ${fmt(var_.hist.maxdd,1)}% · ${pct(var_.hist.y2022)}</td><td></td></tr>`+
+    `<tr class="sel"><td class="l"><b>Ilíquido</b></td><td>${fmt(+(v.pesos.CAPVX||0),1)}%</td><td>${fmt(var_.illiquid,1)}%</td><td></td></tr>`;
+}
+function senales(){
+  if(!RAD){ $("tSen").innerHTML=`<tr><td class="note">Todavía no hay datos del monitor (data/inversionistas_13f.json).</td></tr>`; return; }
+  const H=RAD.my_portfolio_hits||[];
+  $("tSen").innerHTML=H.length?`<tr><th class="l">Mi posición</th><th>Movimiento</th><th class="l">Quién</th><th class="l">Emisora en el 13F</th></tr>`+
+    H.sort((a,b)=>b.who.length-a.who.length).map(h=>`<tr><td class="l">${esc(h.holding)}</td><td class="${h.side==="venta"?"neg":"pos"}">${h.side==="venta"?"▼ venta / recorte":"▲ compra / aumento"}</td><td class="l">${chipL(h.who,h.side==="venta"?"uw":"ow")}</td><td class="l">${esc(h.issuer)}</td></tr>`).join("")
+    :`<tr><td class="note">Sin movimientos sobre mis posiciones en los últimos 13F.</td></tr>`;
+  const sells=H.filter(h=>h.side==="venta"&&h.who.length>=3);
+  $("senNote").innerHTML=`Actualizado: ${esc(RAD.updated)}. `+(sells.length?`<span class="neg"><b>Revisar:</b> ${sells.map(h=>esc(h.holding)).join(", ")} (3+ inversionistas recortando).</span>`:"Ninguna posición con consenso de venta (3+ inversionistas).");
+}
+function render(){ ideas(); senales(); track(); peers(); ips(); cands(); detail(); bt(); sup(); ver(); }
 function initTheme(){ const t=(()=>{try{return localStorage.getItem("theme");}catch(e){return null;}})(); if(t) document.documentElement.dataset.theme=t;
   $("themeBtn").onclick=()=>{ const c=document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
     const nx=c==="dark"?"light":"dark"; document.documentElement.dataset.theme=nx; try{localStorage.setItem("theme",nx);}catch(e){} render(); }; }
 let rt; addEventListener("resize",()=>{clearTimeout(rt); rt=setTimeout(()=>PF&&bt(),150);});
 initTheme();
-Promise.all([fetch("data/portafolio.json",{cache:"no-store"}).then(r=>r.json()),fetch("data/prices.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null)]).then(([j,px])=>{PX=px; PF=j; sel=j.candidates.some(c=>c.id==="propuesta")?"propuesta":"black_litterman"; if(!sel) sel=j.candidates[0].id; if(j.growth){ PROF="gro"; sel="g_propuesta"; }
+Promise.all([fetch("data/portafolio.json",{cache:"no-store"}).then(r=>r.json()),fetch("data/prices.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null),fetch("data/inversionistas_13f.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null)]).then(([j,px,rad])=>{PX=px; RAD=rad; PF=j; sel=j.candidates.some(c=>c.id==="propuesta")?"propuesta":"black_litterman"; if(!sel) sel=j.candidates[0].id; if(j.growth){ PROF="gro"; sel="g_propuesta"; }
   $("gen").textContent="supuestos al "+j.generated; render();})
   .catch(e=>{$("gen").textContent="no se pudieron cargar los datos ("+e.message+")";});
 </script>

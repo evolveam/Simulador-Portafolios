@@ -14,8 +14,23 @@
   <h1>Inversionistas destacados</h1>
   <div class="muted">Qué piensan, qué tienen y en qué coinciden: fichas con fuentes primarias y posiciones 13F · <span id="gen">cargando…</span></div>
   <nav class="site"><a href="index.html">Simulador</a><a href="mercado.html">Visión de mercado</a><a href="inversionistas.html" class="on">Inversionistas</a><a href="mi-portafolio.html">Mi portafolio</a></nav>
-  <nav class="toc"><a href="#s-fichas">1 · Fichas</a><a href="#s-13f">2 · Posiciones 13F</a><a href="#s-coin">3 · Coincidencias</a><a href="#s-prin">4 · Matriz de principios</a></nav>
+  <nav class="toc"><a href="#s-radar">Radar de movimientos</a><a href="#s-fichas">1 · Fichas</a><a href="#s-13f">2 · Posiciones 13F</a><a href="#s-coin">3 · Coincidencias</a><a href="#s-prin">4 · Matriz de principios</a></nav>
   <div class="banner" style="margin-top:12px"><b>Uso interno.</b> Resúmenes propios de cartas, memos y reportes públicos (con enlace a la fuente). El 13F llega con ~45 días de rezago y solo muestra posiciones largas en acciones de EUA: no es el portafolio completo de nadie ni una recomendación.</div>
+
+  <section class="card" id="s-radar">
+    <h2>Radar de movimientos (se revisa a diario en la SEC)</h2>
+    <div class="note" id="radUpd"></div>
+    <div class="banner" style="margin:8px 0"><b>Reglas:</b><ul class="note" id="radRules" style="margin:4px 0 0 0"></ul></div>
+    <h3>Alertas recientes</h3>
+    <div class="filters"><select id="radInv"><option value="">Todos los inversionistas</option></select><select id="radKind"><option value="">Todos los tipos</option><option value="13F">13F (trimestral)</option><option value="fast">13D/13G y Forms 3/4/5 (rápidos)</option></select></div>
+    <div class="scroll"><table class="m" id="radAlerts"></table></div>
+    <div class="grid2" style="margin-top:12px">
+      <div><h3>Consenso de compra (2+ inversionistas, último trimestre)</h3><div class="scroll"><table class="m" id="radBuy"></table></div></div>
+      <div><h3>Consenso de venta (2+ inversionistas)</h3><div class="scroll"><table class="m" id="radSell"></table></div></div>
+    </div>
+    <h3 style="margin-top:12px">Cruces con mi portafolio</h3>
+    <div class="scroll"><table class="m" id="radMine"></table></div>
+  </section>
 
   <section class="card" id="s-fichas">
     <h2>1 · Fichas</h2>
@@ -85,11 +100,30 @@ function render(){
   $("bought").innerHTML=`<tr><th>Emisora</th><th>#</th><th class="l">Quién</th></tr>`+(K.investors.bought.map(x=>`<tr><td>${esc(tc(x.issuer))}</td><td>${x.who.length}</td><td class="l">${x.who.map(n=>`<span class="chip ow">${esc(n)}</span>`).join("")}</td></tr>`).join("")||`<tr><td colspan="3">Ninguna</td></tr>`);
   $("prin").innerHTML=K.principles;
 }
+
+// ---------------- Radar de movimientos (data/inversionistas_13f.json) ----------------
+let RAD=null;
+function radar(){
+  if(!RAD){ $("radUpd").textContent="Sin datos del monitor todavía."; return; }
+  $("radUpd").innerHTML=`Última revisión: <b>${esc(RAD.updated)}</b> · ${RAD.investors.length} inversionistas · ${RAD.alerts.length} alertas${RAD.errors&&RAD.errors.length?` · <span class="neg">errores: ${esc(RAD.errors.join("; "))}</span>`:""}`;
+  $("radRules").innerHTML=(RAD.reglas||[]).map(r=>`<li>${esc(r)}</li>`).join("");
+  if($("radInv").options.length<2) $("radInv").innerHTML+=[...new Set(RAD.alerts.map(a=>a.investor))].sort().map(n=>`<option>${esc(n)}</option>`).join("");
+  const fi=$("radInv").value, fk=$("radKind").value;
+  const A=RAD.alerts.filter(a=>(!fi||a.investor===fi)&&(!fk||(fk==="13F"?a.kind==="13F":a.kind!=="13F"))).slice(0,60);
+  $("radAlerts").innerHTML=`<tr><th>Presentado</th><th>Detectado</th><th class="l">Inversionista</th><th>Tipo</th><th class="l">Detalle</th><th>SEC</th></tr>`+
+    A.map(a=>`<tr><td>${esc(a.filed)}</td><td class="muted">${esc(a.detected)}</td><td class="l">${esc(a.investor)}</td><td><span class="chip ${a.kind==="13F"?"n":"ow"}">${esc(a.kind)}</span></td><td class="l">${esc(a.text)}</td><td><a target="_blank" rel="noopener" href="${esc(a.url)}">ver</a></td></tr>`).join("");
+  const T=(rows,c)=>`<tr><th class="l">Emisora</th><th>#</th><th class="l">Quién</th></tr>`+(rows.length?rows.map(r=>`<tr><td class="l">${esc(tc(r.issuer))}</td><td>${new Set(r.who).size}</td><td class="l">${[...new Set(r.who)].map(n=>`<span class="chip ${c}">${esc(n)}</span>`).join("")}</td></tr>`).join(""):`<tr><td colspan="3">Ninguno</td></tr>`);
+  $("radBuy").innerHTML=T(RAD.consensus_buy||[],"ow"); $("radSell").innerHTML=T(RAD.consensus_sell||[],"uw");
+  const H=RAD.my_portfolio_hits||[];
+  $("radMine").innerHTML=`<tr><th class="l">Mi posición</th><th>Movimiento</th><th class="l">Quién</th></tr>`+(H.length?H.map(h=>`<tr><td class="l">${esc(h.holding)}</td><td class="${h.side==="venta"?"neg":"pos"}">${h.side}</td><td class="l">${h.who.map(n=>`<span class="chip ${h.side==="venta"?"uw":"ow"}">${esc(n)}</span>`).join("")}</td></tr>`).join(""):`<tr><td colspan="3">Ninguno</td></tr>`);
+}
+["radInv","radKind"].forEach(id=>$(id).addEventListener("change",radar));
 $("tabs").onclick=e=>{const b=e.target.closest("button"); if(b) ficha(b.dataset.s);};
 function initTheme(){ const t=(()=>{try{return localStorage.getItem("theme");}catch(e){return null;}})(); if(t) document.documentElement.dataset.theme=t;
   $("themeBtn").onclick=()=>{ const c=document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
     const nx=c==="dark"?"light":"dark"; document.documentElement.dataset.theme=nx; try{localStorage.setItem("theme",nx);}catch(e){} render(); }; }
 initTheme();
+fetch("data/inversionistas_13f.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{RAD=j; radar();}).catch(()=>{});
 fetch("data/conocimiento.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{K=j; $("gen").textContent="datos al "+j.generated; render();})
   .catch(e=>{$("gen").textContent="no se pudieron cargar los datos ("+e.message+")";});
 </script>

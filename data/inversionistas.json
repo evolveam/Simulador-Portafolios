@@ -1,0 +1,90 @@
+{
+  "_nota": "Configuración del monitor de inversionistas (scripts/monitor_inversionistas.py). CIKs verificados en EDGAR el 30-nov-2026.",
+  "investors": [
+    {
+      "name": "Warren Buffett / Berkshire Hathaway",
+      "slug": "buffett",
+      "cik": 1067983,
+      "nota": "Desde 2026 decide Greg Abel; no muestra tradings japonesas ni negocios operativos"
+    },
+    {
+      "name": "Howard Marks / Oaktree",
+      "slug": "marks",
+      "cik": 949509,
+      "nota": "Desde el 3T26 su 13F se reporta vía Brookfield (13F-NT); su negocio central (crédito) no aparece en el 13F"
+    },
+    {
+      "name": "Ray Dalio / Bridgewater",
+      "slug": "dalio",
+      "cik": 1350694,
+      "nota": "El 13F solo muestra acciones/ETFs de EUA, no su posicionamiento macro"
+    },
+    {
+      "name": "Jeremy Grantham / GMO",
+      "slug": "grantham",
+      "cik": 1352662,
+      "nota": "Su posicionamiento real (value internacional, EM) casi no aparece en el 13F"
+    },
+    {
+      "name": "Bill Ackman / Pershing Square",
+      "slug": "ackman",
+      "cik": 2026053,
+      "nota": "No muestra coberturas ni acciones fuera de EUA (UMG)",
+      "excluir": [
+        "PERSHING SQUARE",
+        "HOWARD HUGHES HLDGS"
+      ]
+    },
+    {
+      "name": "Stanley Druckenmiller / Duquesne",
+      "slug": "druckenmiller",
+      "cik": 1536411
+    },
+    {
+      "name": "David Tepper / Appaloosa",
+      "slug": "tepper",
+      "cik": 1656456
+    },
+    {
+      "name": "Seth Klarman / Baupost",
+      "slug": "klarman",
+      "cik": 1061768
+    },
+    {
+      "name": "Dan Loeb / Third Point",
+      "slug": "loeb",
+      "cik": 1040273
+    }
+  ],
+  "mi_portafolio": {
+    "_nota": "Cruce con mis posiciones: CUSIP de los ETFs que tengo (por verificar en el 13F del emisor) y emisoras grandes del S&P 500 que pesan en mi SPY.",
+    "cusips": {
+      "78462F103": "SPY (S&P 500)",
+      "922042874": "VGK (Europa)",
+      "46434G822": "EWJ (Japón)",
+      "464287234": "EEM (Emergentes)",
+      "73936B408": "DBC (Commodities)",
+      "464287432": "TLT (Treasuries largos)",
+      "78463V107": "GLD (Oro)",
+      "922908553": "VNQ (REITs)"
+    },
+    "megacaps": {
+      "NVIDIA CORP": "SPY · Nvidia",
+      "MICROSOFT CORP": "SPY · Microsoft",
+      "APPLE INC": "SPY · Apple",
+      "AMAZON COM": "SPY · Amazon",
+      "ALPHABET INC": "SPY · Alphabet",
+      "META PLATFORMS": "SPY · Meta",
+      "BROADCOM INC": "SPY · Broadcom",
+      "TESLA INC": "SPY · Tesla",
+      "JPMORGAN CHASE": "SPY · JPMorgan"
+    }
+  },
+  "reglas": [
+    "Una alerta es una señal para REVISAR, no una orden: el 13F llega con ~45 días de rezago y no muestra cortos, coberturas ni posiciones fuera de EUA.",
+    "Consenso de venta (3+ inversionistas recortando la misma posición o un ETF que tengo): revisar la tesis de esa parte del portafolio y si cambió el precio desde la fecha del 13F.",
+    "Consenso de compra (3+ inversionistas): candidata a estudio (/accion), no a compra automática.",
+    "13D/13G o Form 4 (participaciones > 5% o insider): son rápidos (días); leer el documento antes de concluir.",
+    "Ningún ajuste fuera de las reglas del IPS (bandas de ±5 pp, límites por bloque) sin una tesis escrita."
+  ]
+}
