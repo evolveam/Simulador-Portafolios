@@ -22,7 +22,7 @@ tr.sel td{background:var(--corr-mid)}
   <h1>Mi portafolio</h1>
   <div class="muted">Portafolio de práctica que vamos optimizando y evaluando · <span id="gen">cargando…</span></div>
   <nav class="site"><a href="index.html">Simulador</a><a href="mercado.html">Visión de mercado</a><a href="inversionistas.html">Inversionistas</a><a href="mi-portafolio.html" class="on">Mi portafolio</a></nav>
-  <nav class="toc"><a href="#s-ver">Composición</a><a href="#s-trk">Seguimiento</a><a href="#s-gbm">Plan de compra en GBM</a><a href="#s-ideas">Ideas de los outlooks</a><a href="#s-sen">Señales de inversionistas</a><a href="#s-peer">Comparativo vs peers</a><a href="#s-ips">1 · IPS</a><a href="#s-cand">2 · Candidatos</a><a href="#s-bt">3 · Historia</a><a href="#s-sup">4 · Supuestos</a><a href="#s-proc">Cómo avanzamos</a></nav>
+  <nav class="toc"><a href="#s-ver">Composición</a><a href="#s-trk">Seguimiento</a><a href="#s-gbm">Plan de compra en GBM</a><a href="#s-ideas">Ideas de los outlooks</a><a href="#s-sen">Señales de inversionistas</a><a href="#s-lab">Laboratorio de stock picks</a><a href="#s-peer">Comparativo vs peers</a><a href="#s-ips">1 · IPS</a><a href="#s-cand">2 · Candidatos</a><a href="#s-bt">3 · Historia</a><a href="#s-sup">4 · Supuestos</a><a href="#s-proc">Cómo avanzamos</a></nav>
   <div class="banner" style="margin-top:12px"><b>Uso interno · portafolio de práctica.</b> No es dinero real ni una recomendación. Los rendimientos esperados vienen de las CMAs de las casas y la historia (desde 2021) es corta; ninguno es un pronóstico.</div>
 
   <section class="card" id="s-ideas">
@@ -49,6 +49,25 @@ tr.sel td{background:var(--corr-mid)}
     <div class="note">Movimientos de Buffett, Marks, Dalio, Grantham, Ackman, Druckenmiller, Tepper, Klarman y Loeb (13F, 13D/G, Form 4) que tocan mis posiciones o las mayores emisoras de mi S&amp;P 500. Se revisa a diario en la SEC. <b>Es una señal para revisar, no una orden</b>: el 13F llega con ~45 días de rezago. Radar completo en <a href="inversionistas.html#s-radar">Inversionistas</a>.</div>
     <div class="scroll" style="margin-top:8px"><table class="m" id="tSen"></table></div>
     <div class="note" id="senNote" style="margin-top:6px"></div>
+  </section>
+
+  <section class="card" id="s-lab">
+    <h2>Laboratorio de stock picks</h2>
+    <div class="note">Acciones que salen de los 13F de los inversionistas que seguimos: las que <b>2+ tienen entre sus 10 mayores posiciones</b>, las que <b>2+ compraron</b> el último trimestre y, como advertencia, las que <b>3+ vendieron</b>. Asigna un peso y ve el efecto en el portafolio. <b>No es una recomendación ni una lista de compra</b>: es un ejercicio para probar ideas; tú decides. Los 13F llegan con ~45 días de rezago y no muestran cortos ni coberturas. Para invertir con tu dinero revisa la política de inversiones personales de Evolve y, si lo necesitas, a un asesor certificado.</div>
+    <div class="controls" style="margin:10px 0">
+      <div class="ctl"><label>Fondear desde</label><div class="seg" id="labSrc"><button data-v="SPY" class="on">SPY</button><button data-v="pro">Todo, proporcional</button></div></div>
+      <div class="ctl"><label>Mostrar</label><div class="seg" id="labShow"><button data-v="all" class="on">Todas</button><button data-v="buy">Compradas</button><button data-v="held">Tenidas</button><button data-v="sold">Vendidas</button></div></div>
+      <div class="ctl"><label>&nbsp;</label><button class="btn" id="labReset">Borrar pesos</button></div>
+    </div>
+    <div class="scroll"><table class="m" id="tLab"></table></div>
+    <div class="note" id="labRules" style="margin-top:6px"></div>
+    <h3 style="margin-top:14px">Efecto en el portafolio</h3>
+    <div class="kpis" id="labKpis"></div>
+    <div class="grid2" style="margin-top:10px">
+      <div><h3>Pesos resultantes</h3><div class="scroll"><table class="m" id="tLabW"></table></div></div>
+      <div><h3>Historia mensual (crecimiento de USD 1)</h3><div class="legend" id="labLegend"></div><div class="chart" id="chLab"></div></div>
+    </div>
+    <div class="note" id="labNote" style="margin-top:6px"></div>
   </section>
 
   <section class="card" id="s-trk">
@@ -309,15 +328,90 @@ function gbm(){
     (small.length?` · <span class="neg">Con este monto no alcanza para 1 título de ${small.map(r=>esc(r.t)).join(", ")}: sube el monto o activa fracciones.</span>`:"")+
     `. Verifica en GBM que cada ETF esté listado en el SIC y su precio en pesos antes de comprar.`;
 }
-function render(){ gbm(); ideas(); senales(); track(); peers(); ips(); cands(); detail(); bt(); sup(); ver(); }
+
+// ---------------- Laboratorio de stock picks (data/lab.json) ----------------
+let LAB=null, LAB_SRC="SPY", LAB_SHOW="all", LABW={};
+try{ LABW=JSON.parse(localStorage.getItem("labPesos")||"{}")||{}; }catch(e){ LABW={}; }
+function labSave(){ try{ localStorage.setItem("labPesos",JSON.stringify(LABW)); }catch(e){} }
+function labPx(t,i){ const c=LAB.candidates.find(x=>x.ticker===t); if(c) return c.monthly[i]??null; const p=PX.prices[t]; return p?p[LAB.month_ends[i]]??null:null; }
+function labRets(t,k0){ const r=[]; for(let i=k0+1;i<LAB.month_ends.length;i++){ const a=labPx(t,i-1), b=labPx(t,i); r.push(a&&b?b/a-1:0); } return r; }
+function labStats(w,k0){ // rebalanceo mensual a los pesos w (en %)
+  const T=Object.keys(w).filter(t=>w[t]>0), R=T.map(t=>labRets(t,k0)), n=R[0]?R[0].length:0, rp=[]; let v=1, pk=1, dd=0; const path=[1];
+  for(let i=0;i<n;i++){ const x=T.reduce((a,t,j)=>a+w[t]/100*R[j][i],0); rp.push(x); v*=1+x; path.push(v); pk=Math.max(pk,v); dd=Math.min(dd,v/pk-1); }
+  const m=rp.reduce((a,b)=>a+b,0)/(n||1), sd=Math.sqrt(rp.reduce((a,b)=>a+(b-m)**2,0)/((n-1)||1));
+  return {cagr:(Math.pow(v,12/(n||1))-1)*100, vol:sd*Math.sqrt(12)*100, maxdd:dd*100, worst:Math.min(...rp)*100, path, n};
+}
+function labVol(c){ const s=c.monthly, r=[]; for(let i=1;i<s.length;i++) if(s[i]&&s[i-1]) r.push(s[i]/s[i-1]-1);
+  if(r.length<6) return null; const m=r.reduce((a,b)=>a+b,0)/r.length; return Math.sqrt(r.reduce((a,b)=>a+(b-m)**2,0)/(r.length-1))*Math.sqrt(12)*100; }
+function labWeights(base){
+  const R=LAB.reglas, picks={}; let sat=0;
+  LAB.candidates.forEach(c=>{ const x=Math.max(0,Math.min(R.max_accion,+LABW[c.ticker]||0)); if(x>0){ picks[c.ticker]=x; sat+=x; } });
+  if(sat>R.max_satelite){ const f=R.max_satelite/sat; Object.keys(picks).forEach(t=>picks[t]*=f); sat=R.max_satelite; }
+  const out={};
+  if(LAB_SRC==="SPY"&&(base.SPY||0)>=sat){ Object.entries(base).forEach(([t,x])=>out[t]=t==="SPY"?x-sat:x); }
+  else { Object.entries(base).forEach(([t,x])=>out[t]=x*(1-sat/100)); }
+  Object.assign(out,picks); return {w:out,sat,picks};
+}
+function lab(){
+  const v=(PF.versions||[]).slice(-1)[0]; if(!LAB||!PX||!v){ $("s-lab").style.display="none"; return; }
+  const R=LAB.reglas, base={}; Object.entries(v.pesos).forEach(([t,x])=>base[t]=+x);
+  const score=c=>Object.keys(c.held).length*2+c.bought.length-c.sold.length;
+  let C=[...LAB.candidates].sort((a,b)=>score(b)-score(a)||a.ticker.localeCompare(b.ticker));
+  if(LAB_SHOW==="buy") C=C.filter(c=>c.bought.length>=2); else if(LAB_SHOW==="held") C=C.filter(c=>Object.keys(c.held).length>=2); else if(LAB_SHOW==="sold") C=C.filter(c=>c.sold.length>=2);
+  const m=(c,k,d=1,suf="")=>c.metrics[k]==null?"—":fmt(c.metrics[k],d)+suf;
+  const who=a=>a.map(x=>x.split(" ").slice(-1)[0]).join(", ");
+  $("tLab").innerHTML=`<tr><th class="l">Acción</th><th class="l">Sector</th><th>P/E fwd</th><th>EV/EBITDA</th><th>ROIC</th><th>FCF yield</th><th>Vol hist.</th><th class="l">La tienen (peso en su 13F)</th><th class="l">Compraron</th><th class="l">Vendieron</th><th>Peso %</th></tr>`+
+    C.map(c=>{ const vh=labVol(c), held=Object.entries(c.held).map(([w,x])=>`${esc(w.split(" ").slice(-1)[0])} ${fmt(x,1)}%`).join(", ");
+      return `<tr><td class="l"><b>${esc(c.ticker)}</b> · ${esc(c.name||"")}${c.megacap?' <span class="muted" title="Ya pesa en tu SPY">· ya en SPY</span>':""}${c.flags.length?` <span class="neg" title="${esc(c.flags.join(" | "))}">⚠</span>`:""}</td>
+      <td class="l">${esc(c.sector||"—")}</td><td>${m(c,"pe_fwd")}</td><td>${m(c,"ev_ebitda")}</td><td>${m(c,"roic",1,"%")}</td><td>${m(c,"fcf_yield",1,"%")}</td><td>${vh==null?"—":fmt(vh,0)+"%"}</td>
+      <td class="l">${held||"—"}</td><td class="l pos">${esc(who(c.bought))||"—"}</td><td class="l ${c.sold.length>=2?"neg":""}">${esc(who(c.sold))||"—"}</td>
+      <td><input type="number" min="0" max="${R.max_accion}" step="0.5" data-t="${esc(c.ticker)}" value="${LABW[c.ticker]||""}" style="width:64px"></td></tr>`; }).join("");
+  [...$("tLab").querySelectorAll("input[data-t]")].forEach(i=>i.oninput=()=>{ const x=+i.value; if(x>0) LABW[i.dataset.t]=x; else delete LABW[i.dataset.t]; labSave(); labEffect(base); });
+  labEffect(base);
+}
+function labEffect(base){
+  const R=LAB.reglas, {w,sat,picks}=labWeights(base), P=Object.keys(picks), raw=Object.values(LABW).reduce((a,b)=>a+(+b||0),0);
+  const over=Object.entries(LABW).filter(([t,x])=>+x>R.max_accion).map(([t])=>t);
+  $("labRules").innerHTML=`Reglas del laboratorio: máximo <b>${R.max_accion}% por acción</b> y <b>${R.max_satelite}% en total</b> (el núcleo de ETFs sigue siendo el portafolio). `+
+    (over.length?`<span class="neg">${over.map(esc).join(", ")} se limitan a ${R.max_accion}%.</span> `:"")+(raw>R.max_satelite?`<span class="neg">Pediste ${fmt(raw,1)}%: se escala a ${R.max_satelite}%.</span> `:"")+
+    `Fundamentales: Yahoo Finance y SEC al ${esc(LAB.generated.slice(0,10))}; 13F del radar (${esc(LAB.radar_updated||"")}). ⚠ = alerta de calidad del dato (pasa el cursor).`;
+  // ventana común: desde el primer mes con precio de todas las acciones elegidas
+  let k0=0; P.forEach(t=>{ const s=LAB.candidates.find(c=>c.ticker===t).monthly; const f=s.findIndex(x=>x); if(f>k0) k0=f; });
+  const A=labStats(base,k0), B=labStats(w,k0), ME=LAB.month_ends;
+  const k=(l,a,b,d=1,inv=false)=>{ const better=inv?b<a:b>a; return `<div class="kpi"><div class="l">${l}</div><div class="v" style="font-size:18px">${fmt(b,d)}%</div><div class="muted" style="font-size:12px">Mi portafolio: ${fmt(a,d)}% ${P.length&&Math.abs(b-a)>=0.05?`<span class="${better?"pos":"neg"}">(${b-a>0?"+":""}${fmt(b-a,d)})</span>`:""}</div></div>`; };
+  const mega=P.filter(t=>LAB.candidates.find(c=>c.ticker===t).megacap), sold=P.filter(t=>LAB.candidates.find(c=>c.ticker===t).sold.length>=2);
+  $("labKpis").innerHTML=`<div class="kpi"><div class="l">Satélite en acciones</div><div class="v" style="font-size:18px">${fmt(sat,1)}%</div><div class="muted" style="font-size:12px">${P.length} acciones · fondeado de ${LAB_SRC==="SPY"?"SPY":"todo el portafolio"}</div></div>`+
+    k("CAGR histórico",A.cagr,B.cagr)+k("Vol histórica",A.vol,B.vol,1,true)+k("Max drawdown",A.maxdd,B.maxdd)+k("Peor mes",A.worst,B.worst);
+  const rows=Object.entries(w).filter(([t,x])=>x>0.001).sort((a,b)=>b[1]-a[1]);
+  $("tLabW").innerHTML=`<tr><th class="l">Instrumento</th><th>Antes</th><th>Con picks</th></tr>`+rows.map(([t,x])=>{ const c=LAB.candidates.find(y=>y.ticker===t);
+    return `<tr><td class="l"><b>${esc(t)}</b> · ${esc(c?c.name:fullName(t))}</td><td>${base[t]!=null?fmt(base[t])+"%":"—"}</td><td><b>${fmt(x)}%</b></td></tr>`; }).join("");
+  // gráfica
+  const W=Math.max(300,$("chLab").clientWidth||520), H=240, ml=42, mr=8, mt=8, mb=24, n=A.path.length, all=A.path.concat(B.path), lo=Math.min(...all)*0.97, hi=Math.max(...all)*1.03;
+  const X=i=>ml+(W-ml-mr)*i/Math.max(1,n-1), Y=y=>mt+(H-mt-mb)*(1-(y-lo)/(hi-lo));
+  let g=""; for(let q=0;q<=4;q++){ const y=lo+(hi-lo)*q/4; g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(y)}" y2="${Y(y)}" stroke="${css("--grid-line")}"/><text x="${ml-5}" y="${Y(y)+4}" font-size="11" text-anchor="end" fill="${css("--ink-muted")}">${fmt(y,2)}</text>`; }
+  for(let i=0;i<n;i++){ const d=ME[k0+i]; if(d&&d.slice(5,7)==="01") g+=`<text x="${X(i)}" y="${H-6}" font-size="11" text-anchor="middle" fill="${css("--ink-muted")}">${d.slice(0,4)}</text>`; }
+  const line=(pth,col,wd)=>`<path d="${pth.map((y,i)=>(i?"L":"M")+X(i)+","+Y(y)).join("")}" fill="none" stroke="${col}" stroke-width="${wd}"/>`;
+  $("chLab").innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}${line(A.path,"#8E8E8E",1.6)}${P.length?line(B.path,"#156082",2.4):""}</svg>`;
+  $("labLegend").innerHTML=`<span><i style="background:#8E8E8E"></i>Mi portafolio</span>${P.length?`<span><i style="background:#156082"></i>Con picks</span>`:""}`;
+  $("labNote").innerHTML=`Historia del ${esc(ME[k0])} al ${esc(ME[ME.length-1])} (${B.n} meses), rebalanceo mensual, precios ajustados (Yahoo). `+
+    (k0>0?`<span class="neg">La ventana es corta porque ${P.filter(t=>LAB.candidates.find(c=>c.ticker===t).monthly.findIndex(x=>x)===k0).map(esc).join(", ")} cotiza desde ${esc(ME[k0])}.</span> `:"")+
+    `El pasado de acciones que hoy están en los 13F tiene <b>sesgo de supervivencia</b> (las eligen en parte porque ya subieron): no lo leas como rendimiento esperado. No hay CMAs para acciones individuales, así que no calculo rendimiento esperado. `+
+    (mega.length?`<b>${mega.map(esc).join(", ")}</b> ya pesa${mega.length>1?"n":""} en tu SPY: sumarla${mega.length>1?"s":""} es concentrar, no diversificar. `:"")+
+    (sold.length?`<span class="neg"><b>${sold.map(esc).join(", ")}</b>: 2+ inversionistas vendieron el último trimestre.</span> `:"")+
+    `Antes de comprar: tesis escrita (por qué, qué precio ya descuenta, qué la invalida) en /tesis y la ficha completa con /accion.`;
+}
+function render(){ gbm(); ideas(); senales(); lab(); track(); peers(); ips(); cands(); detail(); bt(); sup(); ver(); }
 function initTheme(){ const t=(()=>{try{return localStorage.getItem("theme");}catch(e){return null;}})(); if(t) document.documentElement.dataset.theme=t;
   $("themeBtn").onclick=()=>{ const c=document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
     const nx=c==="dark"?"light":"dark"; document.documentElement.dataset.theme=nx; try{localStorage.setItem("theme",nx);}catch(e){} render(); }; }
 ["gbmAmt","gbmFx"].forEach(id=>$(id).addEventListener("input",()=>gbm()));
 $("gbmFrac").onclick=e=>{const b=e.target.closest("button"); if(!b) return; GBM_FRAC=b.dataset.v==="1"; [...$("gbmFrac").children].forEach(x=>x.classList.toggle("on",x===b)); gbm();};
+const segOn=(id,f)=>{ $(id).onclick=e=>{const b=e.target.closest("button"); if(!b) return; [...$(id).children].forEach(x=>x.classList.toggle("on",x===b)); f(b.dataset.v);}; };
+segOn("labSrc",v=>{LAB_SRC=v; lab();}); segOn("labShow",v=>{LAB_SHOW=v; lab();});
+$("labReset").onclick=()=>{ LABW={}; labSave(); lab(); };
 let rt; addEventListener("resize",()=>{clearTimeout(rt); rt=setTimeout(()=>PF&&bt(),150);});
 initTheme();
-Promise.all([fetch("data/portafolio.json",{cache:"no-store"}).then(r=>r.json()),fetch("data/prices.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null),fetch("data/inversionistas_13f.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null)]).then(([j,px,rad])=>{PX=px; RAD=rad; PF=j; sel=j.candidates.some(c=>c.id==="propuesta")?"propuesta":"black_litterman"; if(!sel) sel=j.candidates[0].id; if(j.growth){ PROF="gro"; sel=j.growth.candidates.some(c=>c.id==="g_variante")?"g_variante":"g_propuesta"; }
+Promise.all([fetch("data/portafolio.json",{cache:"no-store"}).then(r=>r.json()),fetch("data/prices.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null),fetch("data/inversionistas_13f.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null),fetch("data/lab.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null)]).then(([j,px,rad,lb])=>{PX=px; RAD=rad; LAB=lb; PF=j; sel=j.candidates.some(c=>c.id==="propuesta")?"propuesta":"black_litterman"; if(!sel) sel=j.candidates[0].id; if(j.growth){ PROF="gro"; sel=j.growth.candidates.some(c=>c.id==="g_variante")?"g_variante":"g_propuesta"; }
   $("gen").textContent="supuestos al "+j.generated; render();})
   .catch(e=>{$("gen").textContent="no se pudieron cargar los datos ("+e.message+")";});
 </script>
