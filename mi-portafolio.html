@@ -192,8 +192,8 @@ function ver(){
     <div class="kpi"><div class="l">Esperado (CMAs base)</div><div class="v" style="font-size:18px">${fmt(v.esperado_base,1)}%</div></div>
     <div class="kpi"><div class="l">Si aciertan los escépticos</div><div class="v" style="font-size:18px">${fmt(v.esperado_esceptico,1)}%</div></div>
     <div class="kpi"><div class="l">Vol ex-ante</div><div class="v" style="font-size:18px">${fmt(v.vol_exante,1)}%</div></div></div>
-    <div class="scroll" style="margin-top:10px"><table class="m"><tr><th class="l">Instrumento</th><th>Bloque</th><th>Peso</th></tr>${Object.entries(v.pesos).map(([t,w])=>`<tr><td class="l"><b>${esc(t)}</b> · ${esc(fullName(t))}</td><td>${esc(blockOf(t))}</td><td><b>${fmt(+w)}%</b></td></tr>`).join("")}</table></div>
-    <p class="note"><b>Por qué:</b> ${esc(v.razon)}</p>${(v.vigilar||[]).length?`<p class="note"><b>Vigilar:</b> ${v.vigilar.map(esc).join(" · ")}</p>`:""}`;
+    <div class="scroll" style="margin-top:10px"><table class="m"><tr><th class="l">Instrumento</th><th>Bloque</th><th>Peso</th></tr>${Object.entries(v.pesos).map(([t,w])=>`<tr><td class="l"><b>${esc(t)}</b> · ${esc(fullName(t))}${(v.pendientes||{})[t]?` <span class="neg">· pendiente: hoy en ${esc(v.pendientes[t].en)}</span>`:""}</td><td>${esc(blockOf(t))}</td><td><b>${fmt(+w)}%</b></td></tr>`).join("")}</table></div>
+    <p class="note"><b>Por qué:</b> ${esc(v.razon)}</p>${Object.entries(v.pendientes||{}).map(([t,pd])=>`<p class="note"><b>${esc(t)} pendiente:</b> ${esc(pd.motivo)} Mientras tanto su peso está en ${esc(pd.en)}.</p>`).join("")}${(v.vigilar||[]).length?`<p class="note"><b>Vigilar:</b> ${v.vigilar.map(esc).join(" · ")}</p>`:""}`;
 }
 
 // ---------------- Seguimiento (buy-and-hold desde el inicio de la versión; precios de data/prices.json) ----------------
@@ -203,7 +203,9 @@ const FULL={SPY:"SPDR S&P 500 ETF Trust",IWM:"iShares Russell 2000 ETF",VGK:"Van
   TLT:"iShares 20+ Year Treasury Bond ETF",TIP:"iShares TIPS Bond ETF",LQD:"iShares iBoxx $ Investment Grade Corporate Bond ETF",
   HYG:"iShares iBoxx $ High Yield Corporate Bond ETF",BKLN:"Invesco Senior Loan ETF",EMB:"iShares J.P. Morgan USD Emerging Markets Bond ETF",
   VNQ:"Vanguard Real Estate ETF",GLD:"SPDR Gold Shares",DBC:"Invesco DB Commodity Index Tracking Fund",
-  CAPVX:"Calamos Aksia Private Equity and Alternatives Fund (clase I)",ACWI:"iShares MSCI ACWI ETF",AGG:"iShares Core U.S. Aggregate Bond ETF"};
+  CAPVX:"Calamos Aksia Private Equity and Alternatives Fund (clase I)",ACWI:"iShares MSCI ACWI ETF",AGG:"iShares Core U.S. Aggregate Bond ETF",
+  V:"Visa Inc. (clase A)",OXY:"Occidental Petroleum Corporation",UBER:"Uber Technologies, Inc.",CRH:"CRH plc",
+  LRCX:"Lam Research Corporation",ANT:"Anthropic, PBC (clase A)"};
 const fullName=t=>FULL[t]||((PF.inputs[t]||{}).nombre)||t;
 const BENCH={"60/40 global (ACWI/AGG)":{ACWI:60,AGG:40}};
 function lastOnOrBefore(dates,d){let k=-1; for(let i=0;i<dates.length;i++){ if(dates[i]<=d) k=i; else break; } return k;}
@@ -211,10 +213,12 @@ function trackSeries(w,k0){ // valor de USD 1 invertido en k0, sin rebalanceo
   const t=Object.keys(w).filter(x=>PX.prices[x]); const tot=t.reduce((a,x)=>a+w[x],0);
   return PX.dates.slice(k0).map(d=>t.reduce((a,x)=>a+(w[x]/tot)*(PX.prices[x][d]/PX.prices[x][PX.dates[k0]]),0));
 }
-function blockOf(t){ return (PF.inputs[t]||{}).bloque || (t==="ACWI"?"Acciones":t==="AGG"?"Renta fija":"Otro"); }
+function blockOf(t){ return (PF.inputs[t]||{}).bloque || (t==="AGG"?"Renta fija":"Acciones"); }
+// Pesos que de verdad se compran hoy: una posición pendiente (p. ej. ANT fuera del SIC) se estaciona en otro instrumento.
+function effPesos(v){ const w={}; Object.entries(v.pesos).forEach(([t,x])=>{ const pd=(v.pendientes||{})[t]; const k=pd?pd.en:t; w[k]=(w[k]||0)+(+x); }); return w; }
 function track(){
   const V=PF.versions||[]; if(!V.length||!PX){ $("s-trk").style.display="none"; return; }
-  const v=V[V.length-1], w0={}; Object.entries(v.pesos).forEach(([t,x])=>w0[t]=+x);
+  const v=V[V.length-1], w0=effPesos(v);
   const k0=lastOnOrBefore(PX.dates,v.inicio_seguimiento||v.fecha), D=PX.dates, kN=D.length-1;
   $("trkTitle").textContent=`mi portafolio desde el ${D[k0]}`;
   const comps={"Mi portafolio":w0, ...BENCH};
@@ -318,15 +322,16 @@ function gbm(){
   const D=PX.dates, d=D[D.length-1], fxD=PX.prices["MXN=X"]?PX.prices["MXN=X"][d]:null;
   if(!$("gbmFx").value) $("gbmFx").value=(fxD||0).toFixed(2);
   const amt=+$("gbmAmt").value||0, fx=+$("gbmFx").value||fxD||0;
-  let tot=0; const rows=Object.entries(v.pesos).map(([t,w])=>{ const px=PX.prices[t]?PX.prices[t][d]:null, pmx=px*fx, obj=amt*(+w)/100;
+  let tot=0; const rows=Object.entries(effPesos(v)).map(([t,w])=>{ const px=PX.prices[t]?PX.prices[t][d]:null, pmx=px*fx, obj=amt*(+w)/100;
     const n=px?(GBM_FRAC?Math.floor(obj/pmx*1000)/1000:Math.floor(obj/pmx)):0, inv=n*pmx; tot+=inv; return {t,w:+w,px,pmx,obj,n,inv}; });
-  $("tGbm").innerHTML=`<tr><th class="l">ETF (SIC)</th><th>Peso</th><th>Monto objetivo</th><th>Precio USD</th><th>Precio MXN aprox.</th><th>Títulos</th><th>Inversión</th><th>Peso real</th></tr>`+
+  $("tGbm").innerHTML=`<tr><th class="l">Instrumento (SIC)</th><th>Peso</th><th>Monto objetivo</th><th>Precio USD</th><th>Precio MXN aprox.</th><th>Títulos</th><th>Inversión</th><th>Peso real</th></tr>`+
     rows.map(r=>`<tr><td class="l"><b>${esc(r.t)}</b> · ${esc(fullName(r.t))}</td><td>${fmt(r.w)}%</td><td>$${fmt(r.obj,0)}</td><td>${r.px?fmt(r.px,2):"—"}</td><td>${r.px?"$"+fmt(r.pmx,2):"—"}</td><td><b>${GBM_FRAC?fmt(r.n,3):r.n}</b></td><td>$${fmt(r.inv,0)}</td><td>${tot?fmt(r.inv/(amt||1)*100,1)+"%":"—"}</td></tr>`).join("")+
     `<tr class="sel"><td class="l"><b>Total</b></td><td>100%</td><td>$${fmt(amt,0)}</td><td></td><td></td><td></td><td><b>$${fmt(tot,0)}</b></td><td>${fmt(tot/(amt||1)*100,1)}%</td></tr>`;
   const left=amt-tot, small=rows.filter(r=>r.px&&r.obj<r.pmx);
   $("gbmNote").innerHTML=`Precios al cierre del ${esc(d)} (Yahoo, no oficial). Sobrante en efectivo: <b>$${fmt(left,0)} MXN</b>`+
-    (small.length?` · <span class="neg">Con este monto no alcanza para 1 título de ${small.map(r=>esc(r.t)).join(", ")}: sube el monto o activa fracciones.</span>`:"")+
-    `. Verifica en GBM que cada ETF esté listado en el SIC y su precio en pesos antes de comprar.`;
+    (small.length?` · <span class="neg">Con este monto no alcanza para 1 título de ${small.map(r=>esc(r.t)).join(", ")}: sube el monto o activa fracciones</span>`:"")+
+    `. Verifica en GBM que cada ETF y acción esté listado en el SIC y su precio en pesos antes de comprar.`+
+    Object.entries(v.pendientes||{}).map(([t,pd])=>` <b>${esc(t)} (${fmt(+v.pesos[t])}%) no se compra hoy:</b> su monto va a ${esc(pd.en)} hasta que esté disponible.`).join("");
 }
 
 // ---------------- Laboratorio de stock picks (data/lab.json) ----------------
@@ -350,11 +355,11 @@ function labWeights(base){
   const out={};
   if(LAB_SRC==="SPY"&&(base.SPY||0)>=sat){ Object.entries(base).forEach(([t,x])=>out[t]=t==="SPY"?x-sat:x); }
   else { Object.entries(base).forEach(([t,x])=>out[t]=x*(1-sat/100)); }
-  Object.assign(out,picks); return {w:out,sat,picks};
+  Object.entries(picks).forEach(([t,x])=>out[t]=(out[t]||0)+x); return {w:out,sat,picks};
 }
 function lab(){
   const v=(PF.versions||[]).slice(-1)[0]; if(!LAB||!PX||!v){ $("s-lab").style.display="none"; return; }
-  const R=LAB.reglas, base={}; Object.entries(v.pesos).forEach(([t,x])=>base[t]=+x);
+  const R=LAB.reglas, base=effPesos(v);
   const score=c=>Object.keys(c.held).length*2+c.bought.length-c.sold.length;
   let C=[...LAB.candidates].sort((a,b)=>score(b)-score(a)||a.ticker.localeCompare(b.ticker));
   if(LAB_SHOW==="buy") C=C.filter(c=>c.bought.length>=2); else if(LAB_SHOW==="held") C=C.filter(c=>Object.keys(c.held).length>=2); else if(LAB_SHOW==="sold") C=C.filter(c=>c.sold.length>=2);

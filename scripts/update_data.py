@@ -36,6 +36,7 @@ TICKERS = [
     "AGG", "IEF", "TLT", "LQD", "HYG", "BKLN", "BIL",                             # renta fija / crédito
     "GLD", "PSP",                                                                 # oro / private equity listado
     "IWM", "VGK", "TIP", "EMB", "VNQ", "DBC",                                     # bloques para el portafolio optimizado
+    "V", "OXY", "UBER", "CRH", "LRCX", "ANT",                                     # acciones de Mi portafolio (satélite)
     "MXN=X",
 ]
 # Si alguno de estos falla, la corrida termina con error (no se publica un archivo incompleto).
